@@ -3042,7 +3042,7 @@
         "violenceRealistic": "NONE",
         "violenceRealisticProlongedGraphicOrSadistic": "NONE"
       },
-      "id": "f8ef82dc-7deb-4e42-898b-a0cc39aef9ab",
+      "id": "e09feb4c-d23e-482c-b363-d1b9d757fa55",
       "type": "ageRatingDeclarations"
     },
     "app": {
@@ -3058,7 +3058,7 @@
         "primaryCategory": "FOOD_AND_DRINK",
         "secondaryCategory": "UTILITIES"
       },
-      "id": "f8ef82dc-7deb-4e42-898b-a0cc39aef9ab",
+      "id": "e09feb4c-d23e-482c-b363-d1b9d757fa55",
       "type": "appInfos"
     },
     "appInfoLocalization:en-US": {
@@ -3067,7 +3067,7 @@
         "privacyPolicyUrl": "https://bradlchr.github.io/Apron-Buddy/#privacy",
         "subtitle": "Scan Recipes & Plan Meals"
       },
-      "id": "8bc5168c-9862-4b49-83e2-c5d876cf2cb2",
+      "id": "ae3b4c3a-6b95-471b-8cf3-c3551b5d0dce",
       "type": "appInfoLocalizations"
     },
     "appStoreReviewDetail:IOS:1.1": {
@@ -3082,16 +3082,16 @@
       "id": "41689de8-50c9-476c-b45f-6c03fcbcd4b1",
       "type": "appStoreReviewDetails"
     },
-    "appStoreReviewDetail:MAC_OS:1.0": {
+    "appStoreReviewDetail:MAC_OS:1.1": {
       "fields": {
         "contactEmail": "ctbbradley@gmail.com",
         "contactFirstName": "Chris",
         "contactLastName": "Bradley",
         "contactPhone": "+1 913 424 2205",
         "demoAccountRequired": false,
-        "notes": "No Apron Buddy account is required to use the recipe library. Recipes can remain on the device when iCloud is unavailable. iCloud sync and cookbook sharing require iCloud to be enabled.\n\nUpdated from rejected App Review with requested information.\n 1. Screen recording from my iMac is attached\n2. The app's purpose is to store the user's recipes, import them via PDF or directly from webpage URLs. Organize recipes into cookbooks. Sync with iCloud and share cookbooks with your friends and family. It solves the problem of having a drawer full of recipe clippings from magazines or bookmarks in a browser. The recipes can be scanned, imported, organized, shared with others. The app then gives step-by-step directions in cooking mode. It also uses Apple Intelligence to generate meal plans using the user's stored recipes. These meal plans include a grocery list that can be exported to Reminders.\n3. No account needed. Signed in iCloud account required for syncing with other devices and sharing.\n4. None\n5. None\n6. N/A"
+        "notes": "No Apron Buddy account is required. The recipe library, sample recipes, cooking mode, meal planning, and PDF export work without iCloud. iCloud is required for syncing across devices and for the optional Household library. Apple Intelligence is optional.\n\nTo review cooking, open My recipes, choose Maple oat pancakes, and select Start cooking. Go to Rest the batter to see the measured ingredients and a five-minute step timer. Open the Print or Export menu in the recipe details to export a styled PDF. Use Cook with what I have in My recipes to filter the recipe library by ingredients.\n\nIn Settings, Appearance offers color themes. Household lets an iCloud user create a shared library and invite a second iCloud user. Members can edit recipes, cookbooks, meal plans, and grocery lists. The Chef’s Tip Jar offers three optional consumable purchases that unlock no features."
       },
-      "id": "44eb7a80-fbaf-489f-a4f9-3df757d2db08",
+      "id": "c518a6e6-498b-47c4-938f-148feeec4c7e",
       "type": "appStoreReviewDetails"
     },
     "appStoreVersion:IOS:1.1": {
@@ -3103,13 +3103,13 @@
       "id": "4e4198af-c32f-41be-9b82-c8cdc5a01434",
       "type": "appStoreVersions"
     },
-    "appStoreVersion:MAC_OS:1.0": {
+    "appStoreVersion:MAC_OS:1.1": {
       "fields": {
         "copyright": "2026 Christopher Bradley",
         "releaseType": "MANUAL",
-        "versionString": "1.0"
+        "versionString": "1.1"
       },
-      "id": "28d9f4c7-00ba-4a19-9b86-dd75afca31d7",
+      "id": "590c7f1a-ff89-478e-b2be-dc337b24dd61",
       "type": "appStoreVersions"
     },
     "appStoreVersionLocalization:IOS:1.1:en-US": {
@@ -3123,14 +3123,15 @@
       "id": "f3b467b5-299a-48d7-b7a4-a6cc183fde38",
       "type": "appStoreVersionLocalizations"
     },
-    "appStoreVersionLocalization:MAC_OS:1.0:en-US": {
+    "appStoreVersionLocalization:MAC_OS:1.1:en-US": {
       "fields": {
         "description": "Your Complete Kitchen Companion\nEvery recipe, synced across iPhone, iPad, Mac & Watch.\n\nKeep family favorites, web finds, and weeknight staples together in a searchable recipe library. Apron Buddy helps you bring recipes in, make them your own, plan what to cook, and follow each step in the kitchen.\n\nScan Any Cookbook Page\nTurn printed pages and magazines into digital recipes in seconds.\nCapture one page or several with your camera. Apron Buddy reads the recipe so you can review and edit the ingredients and instructions before saving.\n\nClip From the Web & PDFs\nSkip the clutter—save just the ingredients and steps.\nImport a recipe from a website, PDF, text document, or recipe image. Batch import a folder of files, then review each recipe as it is added.\n\nCook Hands-Free\nFollow steps and run timers right from your Apple Watch.\nUse step-by-step cooking mode on iPhone, iPad, or Mac. Start recipe timers from the instructions and continue cooking with the paired Apple Watch.\n\nPlan Meals in Minutes\nBuild your weekly menu and auto-generate your grocery list.\nMake a meal plan around your schedule, special occasions, and food preferences. Start with your own recipes, choose how many people are eating, and plan for leftovers. Generate a grocery list grouped by category, keep it in Apron Buddy, or add items to a Reminders list.\n\nMAKE YOUR RECIPE LIBRARY YOURS\nCreate cookbooks, search and filter recipes, and add recipes to a cookbook from the recipe card. Rate and favorite dishes, write personal notes, save photos of the finished meal, and print recipes when you want a paper copy. Share a recipe or cookbook with others through iCloud.\n\nADJUST AS YOU COOK\nScale ingredient amounts when servings change and convert between measurement units. Edit imported recipes so the saved version matches the way you cook.\n\nYOUR APPLE DEVICES, IN SYNC\nUse Apron Buddy on iPhone, iPad, Mac, and Apple Watch. With iCloud enabled, your recipes and cookbooks stay in sync across your devices, ready for planning or cooking.",
         "keywords": "recipe keeper,recipe manager,meal planning,cookbook,grocery list,recipe scanner,ingredients,cooking",
         "promotionalText": "Clip recipes from anywhere—snap a photo of a cookbook page, import a PDF, or save from the web. Plan your week on Mac or iPad, and cook hands-free on iPhone & Watch.",
-        "supportUrl": "https://bradlchr.github.io/Apron-Buddy/#support"
+        "supportUrl": "https://bradlchr.github.io/Apron-Buddy/#support",
+        "whatsNew": "• See ingredient measurements in cooking instructions, including amounts adjusted for servings. Tap a time in a step to start a timer.\n• Group ingredients into sections, filter your recipes by what’s in your pantry, and see fractions in your grocery list.\n• Share recipes, cookbooks, meal plans, and grocery lists through a synced iCloud Household library.\n• Choose a color theme, see new artwork for recipes without photos, and print or export styled recipe PDFs.\n• Support Apron Buddy with the optional Chef’s Tip Jar."
       },
-      "id": "27fbd4ae-fe72-429d-9ab7-83686cf52438",
+      "id": "89ed3a37-b1f5-434d-a007-69c5e29c78b2",
       "type": "appStoreVersionLocalizations"
     },
     "appStoreVersionPlacementGroup:IOS:1.1:en-US:APP_SCREENSHOT:IPAD_13_PROFILE": {
@@ -3212,7 +3213,7 @@
       "id": "f3b467b5-299a-48d7-b7a4-a6cc183fde38",
       "type": "appAssetLibraryPlacements"
     },
-    "appStoreVersionPlacementGroup:MAC_OS:1.0:en-US:APP_SCREENSHOT:MAC_PROFILE": {
+    "appStoreVersionPlacementGroup:MAC_OS:1.1:en-US:APP_SCREENSHOT:MAC_PROFILE": {
       "fields": {
         "appScreenshot": [
           {
@@ -3242,7 +3243,7 @@
           }
         ]
       },
-      "id": "27fbd4ae-fe72-429d-9ab7-83686cf52438",
+      "id": "89ed3a37-b1f5-434d-a007-69c5e29c78b2",
       "type": "appAssetLibraryPlacements"
     },
     "availability": {

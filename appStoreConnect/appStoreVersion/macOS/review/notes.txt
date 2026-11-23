@@ -1,9 +1,5 @@
-No Apron Buddy account is required to use the recipe library. Recipes can remain on the device when iCloud is unavailable. iCloud sync and cookbook sharing require iCloud to be enabled.
+No Apron Buddy account is required. The recipe library, sample recipes, cooking mode, meal planning, and PDF export work without iCloud. iCloud is required for syncing across devices and for the optional Household library. Apple Intelligence is optional.
 
-Updated from rejected App Review with requested information.
- 1. Screen recording from my iMac is attached
-2. The app's purpose is to store the user's recipes, import them via PDF or directly from webpage URLs. Organize recipes into cookbooks. Sync with iCloud and share cookbooks with your friends and family. It solves the problem of having a drawer full of recipe clippings from magazines or bookmarks in a browser. The recipes can be scanned, imported, organized, shared with others. The app then gives step-by-step directions in cooking mode. It also uses Apple Intelligence to generate meal plans using the user's stored recipes. These meal plans include a grocery list that can be exported to Reminders.
-3. No account needed. Signed in iCloud account required for syncing with other devices and sharing.
-4. None
-5. None
-6. N/A
+To review cooking, open My recipes, choose Maple oat pancakes, and select Start cooking. Go to Rest the batter to see the measured ingredients and a five-minute step timer. Open the Print or Export menu in the recipe details to export a styled PDF. Use Cook with what I have in My recipes to filter the recipe library by ingredients.
+
+In Settings, Appearance offers color themes. Household lets an iCloud user create a shared library and invite a second iCloud user. Members can edit recipes, cookbooks, meal plans, and grocery lists. The Chef’s Tip Jar offers three optional consumable purchases that unlock no features.
