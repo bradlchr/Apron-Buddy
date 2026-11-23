@@ -3106,7 +3106,7 @@
     "appStoreVersion:MAC_OS:1.1": {
       "fields": {
         "copyright": "2026 Christopher Bradley",
-        "releaseType": "MANUAL",
+        "releaseType": "AFTER_APPROVAL",
         "versionString": "1.1"
       },
       "id": "590c7f1a-ff89-478e-b2be-dc337b24dd61",
