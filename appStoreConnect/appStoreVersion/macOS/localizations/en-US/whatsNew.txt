@@ -1,5 +1,3 @@
-• See ingredient measurements in cooking instructions, including amounts adjusted for servings. Tap a time in a step to start a timer.
-• Group ingredients into sections, filter your recipes by what’s in your pantry, and see fractions in your grocery list.
-• Share recipes, cookbooks, meal plans, and grocery lists through a synced iCloud Household library.
-• Choose a color theme, see new artwork for recipes without photos, and print or export styled recipe PDFs.
-• Support Apron Buddy with the optional Chef’s Tip Jar.
+• Plan a multi-dish meal around your serving time, ovens, and burners. See scheduled prep on Today and cook from one timeline with a full plan overview.
+• Import more web recipes, including Apple News links that lead to a public publisher recipe. Review and edit ingredients and steps before saving. Apple Intelligence is optional.
+• Improved iCloud invitation handling. Recipe ratings stay private to your device in shared households.

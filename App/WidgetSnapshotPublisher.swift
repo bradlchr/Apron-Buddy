@@ -2,8 +2,10 @@ import Foundation
 import SwiftData
 import WidgetKit
 
+/// Publishes app model summaries for widget timelines.
 @MainActor
 enum WidgetSnapshotPublisher {
+  /// Creates a key representing fields relevant to the published widget data.
   static func changeKey(recipes: [Recipe], cookbooks: [Cookbook], plans: [MealPlan]) -> String {
     let recipePart = RecipeDeduplicator.changeKey(for: recipes)
     let recipeLinks = recipes.map {
@@ -14,6 +16,10 @@ enum WidgetSnapshotPublisher {
     return [recipePart, recipeLinks, cookbookPart, planPart].joined(separator: "\n--\n")
   }
 
+  /// Saves a snapshot without recipe photos and requests widget timeline reloads.
+  ///
+  /// Selects a plan containing today, then the next upcoming plan, then the latest plan.
+  /// A failed save leaves the previous snapshot available.
   static func publish(recipes: [Recipe], cookbooks: [Cookbook], plans: [MealPlan]) {
     let recipeSnapshots = recipes.map { recipe -> SharedRecipeSnapshot in
       var snapshot = SharedRecipeSnapshot(recipe)
@@ -47,7 +53,7 @@ enum WidgetSnapshotPublisher {
           date: slot.date,
           meal: slot.meal.title,
           recipeID: slot.recipeID,
-          recipeName: recipes.first { $0.id == slot.recipeID }?.name ?? "",
+          recipeName: slot.recipeIDs.compactMap { id in recipes.first { $0.id == id }?.name }.joined(separator: ", "),
           isSkipped: slot.isSkipped,
           isLeftovers: slot.isLeftovers,
           servings: slot.servings

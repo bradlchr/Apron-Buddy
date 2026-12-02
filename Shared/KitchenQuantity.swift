@@ -1,12 +1,15 @@
 import Foundation
 
+/// Parses and formats nonnegative kitchen quantities and common fractions.
 enum KitchenQuantity {
+  /// A format style backed by the kitchen quantity parser and formatter.
   struct Style: ParseableFormatStyle {
     var parseStrategy: FractionParser { FractionParser() }
 
     func format(_ value: Double) -> String { KitchenQuantity.format(value) }
   }
 
+  /// A parse strategy that reports invalid input as a formatting error.
   struct FractionParser: ParseStrategy {
     func parse(_ value: String) throws -> Double {
       guard let amount = KitchenQuantity.parse(value) else { throw CocoaError(.formatting) }
@@ -14,6 +17,8 @@ enum KitchenQuantity {
     }
   }
 
+  /// Parses a nonnegative decimal, fraction, mixed number, or supported fraction glyph.
+  /// - Returns: The quantity, or nil when the input is invalid.
   static func parse(_ text: String) -> Double? {
     let value = text.trimmingCharacters(in: .whitespacesAndNewlines)
     if let number = Double(value), number.isFinite, number >= 0 { return number }
@@ -34,11 +39,13 @@ enum KitchenQuantity {
     return Double(whole) + Double(numerator) / Double(denominator)
   }
 
+  /// Selects singular or plural cup labels; other units are returned unchanged.
   static func unitLabel(_ unit: String, amount: Double) -> String {
     guard unit.caseInsensitiveCompare("cup") == .orderedSame || unit.caseInsensitiveCompare("cups") == .orderedSame else { return unit }
     return amount > 1 ? "cups" : "cup"
   }
 
+  /// Formats a quantity using a nearby common fraction or up to two decimal places.
   static func format(_ value: Double) -> String {
     guard value.isFinite, value >= 0, value < Double(Int.max) else { return value.formatted() }
     let whole = Int(value)

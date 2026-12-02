@@ -1,24 +1,37 @@
 import Foundation
 import SwiftData
 
+/// An ingredient's quantity, name, optional note, and recipe section.
 struct RecipeIngredient: Codable, Identifiable, Hashable, Sendable {
+  /// The ingredient's stable identifier.
   var id: UUID = UUID()
+  /// The quantity in the specified unit.
   var amount: Double
+  /// The measurement unit, or an empty string for a count.
   var unit: String
+  /// The ingredient's name.
   var name: String
+  /// Preparation or other additional information.
   var note: String = ""
+  /// The optional section heading to which this ingredient belongs.
   var section: String? = nil
 
+  /// The amount formatted as a kitchen-friendly quantity.
   var displayAmount: String {
     KitchenQuantity.format(amount)
   }
 }
 
+/// Ingredients sharing a section title, in their original order.
 struct RecipeIngredientSection: Identifiable {
+  /// The trimmed section title; an empty string represents unsectioned ingredients.
   var title: String
+  /// The ingredients in this section.
   var ingredients: [RecipeIngredient]
+  /// The section title used as its identity.
   var id: String { title }
 
+  /// Groups ingredients by trimmed section title, preserving first-seen section order.
   static func group(_ ingredients: [RecipeIngredient]) -> [Self] {
     var groups: [Self] = []
     for ingredient in ingredients {
@@ -33,13 +46,19 @@ struct RecipeIngredientSection: Identifiable {
   }
 }
 
+/// A recipe instruction with an optional timer duration in minutes.
 struct RecipeStep: Codable, Identifiable, Hashable, Sendable {
+  /// The step's stable identifier.
   var id: UUID = UUID()
+  /// A short heading for the step.
   var title: String
+  /// The instructions to perform.
   var detail: String
+  /// The suggested timer duration in minutes; zero means no explicit duration.
   var timerMinutes: Int = 0
 }
 
+/// An occasion or use for which a recipe is suitable.
 enum RecipeGoodFor: String, Codable, CaseIterable, Identifiable, Sendable {
   case quickWeeknight
   case event
@@ -82,35 +101,63 @@ enum RecipeGoodFor: String, Codable, CaseIterable, Identifiable, Sendable {
   }
 }
 
+/// A persisted recipe and its encoded ingredients, steps, tags, and cookbook membership.
 @Model
 final class Recipe {
+  /// The recipe's stable identifier.
   var id: UUID = UUID()
+  /// The recipe's display name.
   var name: String = ""
+  /// A short description of the dish.
   var summary: String = ""
+  /// Notes entered by the user.
   var userNotes: String = ""
+  /// The dish category.
   var category: String = "Dinner"
+  /// The number of servings produced.
   var servings: Int = 4
+  /// Calories per serving, or zero when unspecified.
   var caloriesPerServing: Int = 0
+  /// Preparation time in minutes.
   var prepMinutes: Int = 15
+  /// Cooking time in minutes.
   var cookMinutes: Int = 30
+  /// The displayed difficulty.
   var difficulty: String = "Easy"
+  /// The source URL as a string, when supplied.
   var sourceURL: String = ""
+  /// The source's display name.
   var sourceName: String = ""
+  /// JSON storage backing the ingredients collection.
   var ingredientsJSON: String = "[]"
+  /// JSON storage backing the steps collection.
   var stepsJSON: String = "[]"
+  /// JSON storage backing cookbook membership.
   var cookbookIDsJSON: String = "[]"
+  /// JSON storage backing occasion tags.
   var goodForJSON: String = "[]"
+  /// The user's rating, with zero representing no rating.
   var rating: Int = 0
+  /// Whether the recipe is marked as a favorite.
   var isFavorite: Bool = false
+  /// Whether this recipe has been shared through CloudKit.
   var isCloudSharedRecipe: Bool = false
+  /// Whether this recipe is a copy received through sharing.
   var isSharedRecipeCopy: Bool = false
+  /// Whether the recipient can edit this shared recipe.
   var canEditSharedRecipe: Bool = false
+  /// The CloudKit zone containing the shared recipe.
   var sharedRecipeZoneName: String = ""
+  /// The owner of the shared recipe's CloudKit zone.
   var sharedRecipeOwnerName: String = ""
+  /// The date this model was created.
   var createdAt: Date = Date()
+  /// The most recently recorded cooking date, if any.
   var lastCooked: Date? = nil
+  /// Optional photo data stored externally by SwiftData.
   @Attribute(.externalStorage) var photoData: Data? = nil
 
+  /// Creates a recipe, clamping servings, durations, calories, and rating to valid initial values.
   init(
     name: String,
     summary: String,
@@ -153,26 +200,35 @@ final class Recipe {
     self.rating = min(5, max(0, rating))
   }
 
+  /// Ingredients decoded from storage; malformed JSON yields an empty array.
   var ingredients: [RecipeIngredient] {
     get { Self.decode(ingredientsJSON, as: [RecipeIngredient].self) ?? [] }
     set { ingredientsJSON = Self.encode(newValue) }
   }
 
+  /// Steps decoded from storage; malformed JSON yields an empty array.
   var steps: [RecipeStep] {
     get { Self.decode(stepsJSON, as: [RecipeStep].self) ?? [] }
     set { stepsJSON = Self.encode(newValue) }
   }
 
+  /// Identifiers of cookbooks containing this recipe.
   var cookbookIDs: [UUID] {
     get { Self.decode(cookbookIDsJSON, as: [UUID].self) ?? [] }
     set { cookbookIDsJSON = Self.encode(newValue) }
   }
 
+  /// Occasion tags decoded from storage.
   var goodFor: [RecipeGoodFor] {
     get { Self.decode(goodForJSON, as: [RecipeGoodFor].self) ?? [] }
     set { goodForJSON = Self.encode(newValue) }
   }
 
+  /// Saves a cooking date, restoring the previous value if the context save fails.
+  /// - Parameters:
+  ///   - date: The new cooking date, or nil to clear it.
+  ///   - context: The model context to save.
+  /// - Throws: The error returned by the context save.
   func saveLastCooked(_ date: Date?, in context: ModelContext) throws {
     let previous = lastCooked
     lastCooked = date
@@ -184,11 +240,13 @@ final class Recipe {
     }
   }
 
+  /// Adds a cookbook identifier if it is not already present.
   func add(to cookbookID: UUID) {
     guard !cookbookIDs.contains(cookbookID) else { return }
     cookbookIDs.append(cookbookID)
   }
 
+  /// Removes all occurrences of a cookbook identifier.
   func remove(from cookbookID: UUID) {
     cookbookIDs.removeAll { $0 == cookbookID }
   }

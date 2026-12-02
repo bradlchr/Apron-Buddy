@@ -1,16 +1,21 @@
 import EventKit
 import Foundation
 
+/// Calendar availability for one day's dinner period.
 struct CalendarDinnerContext: Sendable {
+  /// The classification of calendar events during dinner.
   enum Kind: Equatable, Sendable {
     case open
     case busy
     case dinnerInvitation
   }
 
+  /// The day being classified.
   var date: Date
+  /// The classification of that day's dinner period.
   var kind: Kind
 
+  /// A short description suitable for display.
   var message: String {
     switch kind {
     case .open: "No dinner event found"
@@ -20,12 +25,17 @@ struct CalendarDinnerContext: Sendable {
   }
 }
 
+/// A Reminders list available for grocery export.
 struct ReminderListOption: Hashable, Identifiable, Sendable {
+  /// The EventKit calendar identifier.
   var id: String
+  /// The list's display title.
   var title: String
+  /// Whether EventKit allows adding items to the list.
   var isEditable: Bool
 }
 
+/// An authorization or list-selection failure in system integrations.
 enum MealPlannerSystemError: LocalizedError {
   case calendarAccess
   case remindersAccess
@@ -40,6 +50,7 @@ enum MealPlannerSystemError: LocalizedError {
   }
 }
 
+/// Provides calendar context and exports groceries through EventKit.
 @MainActor
 final class MealPlannerSystemServices {
   static let shared = MealPlannerSystemServices()
@@ -48,6 +59,10 @@ final class MealPlannerSystemServices {
 
   private init() { }
 
+  /// Classifies non-all-day events overlapping 5–9 p.m. on each requested day.
+  ///
+  /// Event titles containing dinner-related terms take precedence over other events.
+  /// - Throws: An authorization or EventKit error.
   func dinnerContexts(starting startDate: Date, dayCount: Int) async throws -> [CalendarDinnerContext] {
     try await requestCalendarAccess()
 
@@ -74,6 +89,7 @@ final class MealPlannerSystemServices {
     }
   }
 
+  /// Requests Reminders access and returns lists sorted by title.
   func reminderLists() async throws -> [ReminderListOption] {
     try await requestReminderAccess()
     eventStore.refreshSourcesIfNecessary()
@@ -93,6 +109,8 @@ final class MealPlannerSystemServices {
       .sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
   }
 
+  /// Adds unchecked grocery items to an editable Reminders list and commits them.
+  /// - Throws: An access, unavailable-list, or EventKit save error.
   func add(_ items: [GroceryListItem], to reminderListID: String) async throws {
     try await requestReminderAccess()
     guard let reminderCalendar = eventStore.calendars(for: .reminder)

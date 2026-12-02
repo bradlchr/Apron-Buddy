@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 
+/// Maps SwiftData household models to and from synchronization records.
 @MainActor
 struct HouseholdLocalLibrary {
   var context: ModelContext
@@ -15,6 +16,7 @@ struct HouseholdLocalLibrary {
     plans = Dictionary(try context.fetch(FetchDescriptor<MealPlan>()).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
   }
 
+  /// Produces synchronization records, optionally excluding shared copies.
   func snapshot(ownedOnly: Bool = false) -> [HouseholdLibraryEntry] {
     let books: [HouseholdLibraryEntry] = cookbooks.values.compactMap { book in
       if ownedOnly && book.isSharedCopy { return nil }
@@ -35,7 +37,8 @@ struct HouseholdLocalLibrary {
     return books + recipeRows + planRows
   }
 
-  mutating func apply(_ entries: [HouseholdLibraryEntry], deleting keys: Set<String>) {
+  /// Applies incoming records and deletion keys to the context without saving it.
+  mutating func apply(_ entries: [HouseholdLibraryEntry], deleting keys: Set<String>, importingOwnRatings: Bool = false) {
     var groceries: [UUID: [UUID: GroceryListItem]] = [:]
     func loadGroceries(_ id: UUID) {
       guard let plan = plans[id], groceries[id] == nil else { return }
@@ -87,7 +90,7 @@ struct HouseholdLocalLibrary {
         recipe.ingredientsJSON = snapshot.ingredientsJSON
         recipe.stepsJSON = snapshot.stepsJSON
         recipe.goodForJSON = snapshot.goodForJSON
-        recipe.rating = snapshot.rating
+        if importingOwnRatings { recipe.rating = snapshot.rating }
         recipe.isFavorite = snapshot.isFavorite
         recipe.createdAt = snapshot.createdAt
         recipe.photoData = snapshot.photoData

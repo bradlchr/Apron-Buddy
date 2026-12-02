@@ -1,10 +1,12 @@
 import AppIntents
 import SwiftUI
 
+/// Displays the status of cloud synchronization.
 struct CloudSyncStatusView: View {
   @KitchenPalette private var palette
   @Environment(\.dismiss) private var dismiss
   @AppStorage(SiriIntegrationPreference.key) private var siriIntegrationEnabled = true
+  @State private var showsGettingStarted = false
 
   var status: String
   var onRefresh: () -> Void
@@ -47,6 +49,21 @@ struct CloudSyncStatusView: View {
           } label: {
             Label("Chef’s Tip Jar", systemImage: "heart")
           }
+          Button("Getting started", systemImage: "book.closed") { showsGettingStarted = true }
+        }
+        .listRowBackground(palette.surface)
+
+        Section {
+          Toggle("Enable Siri & Shortcuts", isOn: $siriIntegrationEnabled)
+            .accessibilityHint("Allows Siri and Shortcuts to use Apron Buddy actions.")
+
+          #if os(iOS)
+          if siriIntegrationEnabled {
+            SiriShortcutsSetupHelp()
+          }
+          #endif
+        } header: {
+          Text("Siri & Shortcuts")
         }
         .listRowBackground(palette.surface)
 
@@ -59,17 +76,6 @@ struct CloudSyncStatusView: View {
             .foregroundStyle(.secondary)
 
           Button("Check iCloud again", systemImage: "arrow.clockwise", action: onRefresh)
-        }
-        .listRowBackground(palette.surface)
-
-        Section {
-          Toggle("Enable Siri & Shortcuts", isOn: $siriIntegrationEnabled)
-            .accessibilityHint("Allow Siri and Shortcuts to find, open, and share recipes from Apron Buddy.")
-
-          Text("Turn on this switch, then try one of the phrases below. Siri can match approximate or partly remembered recipe names. Turn this off to stop recipe lookups and shortcut actions. Shortcuts you already saved may remain visible, but won’t access recipes or run until you turn this back on.")
-            .foregroundStyle(.secondary)
-        } header: {
-          Text("Siri & Shortcuts")
         }
         .listRowBackground(palette.surface)
 
@@ -92,6 +98,16 @@ struct CloudSyncStatusView: View {
 
           Text("Siri can match a partial or remembered name, then asks you to confirm the recipe and person. Apron Buddy opens a Messages or Mail draft with a private iCloud share link. Review the draft and tap Send to share it.")
             .foregroundStyle(.secondary)
+
+          #if os(iOS)
+          VStack(alignment: .leading, spacing: 4) {
+            Text("While you’re cooking")
+              .font(.subheadline.weight(.semibold))
+            Text("“Siri, read the instructions in Apron Buddy.”\n“Siri, go to the next step in Apron Buddy.”\n“Siri, ask about an ingredient in Apron Buddy.”\n“Siri, start this step’s timer in Apron Buddy.”")
+              .foregroundStyle(.secondary)
+          }
+          .accessibilityElement(children: .combine)
+          #endif
         }
         .listRowBackground(palette.surface)
       }
@@ -119,10 +135,14 @@ struct CloudSyncStatusView: View {
     .onChange(of: siriIntegrationEnabled) { _, _ in
       ApronBuddyShortcuts.updateAppShortcutParameters()
     }
+    .sheet(isPresented: $showsGettingStarted) {
+      KitchenOnboardingView { showsGettingStarted = false }
+    }
   }
 }
 
 @MainActor
+/// The root interface for app settings.
 struct AppSettingsRootView: View {
   @State private var cloudStatus = "Checking iCloud…"
 

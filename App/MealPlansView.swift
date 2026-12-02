@@ -1,16 +1,19 @@
 import SwiftData
 import SwiftUI
 
+/// Lists saved meal plans.
 struct MealPlansView: View {
   @KitchenPalette private var palette
   @Query(sort: \MealPlan.startDate, order: .reverse) private var plans: [MealPlan]
   @State private var isCreatingPlan = false
+  @State private var isCreatingMultiDishMeal = false
   @State private var navigationPath: [UUID] = []
 
   var recipes: [Recipe]
   var searchText: String
   var openPlanID: UUID? = nil
   var openGroceries = false
+  var onStartCooking: (PlannedCookingMeal) -> Void
   var wrapsNavigationStack = true
   var cloudSyncStatus: String? = nil
   var onCloudSyncAction: (() -> Void)? = nil
@@ -45,6 +48,7 @@ struct MealPlansView: View {
             Button("Create a meal plan", systemImage: "plus") { isCreatingPlan = true }
               .buttonStyle(.borderedProminent)
               .tint(palette.accent)
+            Button("Plan a multi-dish meal") { isCreatingMultiDishMeal = true }
           }
         } else if visiblePlans.isEmpty {
           ContentUnavailableView("No matching meal plans", systemImage: "magnifyingglass", description: Text("Try another search."))
@@ -65,9 +69,12 @@ struct MealPlansView: View {
       .navigationTitle("Meal plans")
       .toolbar {
         ToolbarItem(placement: .primaryAction) {
-          Button("New meal plan", systemImage: "plus") { isCreatingPlan = true }
-            .labelStyle(.iconOnly)
-            .accessibilityLabel("Create a meal plan")
+          Menu("New meal plan", systemImage: "plus") {
+            Button("Plan a week") { isCreatingPlan = true }
+            Button("Plan a multi-dish meal") { isCreatingMultiDishMeal = true }
+          }
+          .labelStyle(.iconOnly)
+          .accessibilityLabel("Create a meal plan")
         }
         if let cloudSyncStatus, let onCloudSyncAction {
           CloudStatusToolbar(status: cloudSyncStatus, action: onCloudSyncAction)
@@ -76,9 +83,13 @@ struct MealPlansView: View {
       .sheet(isPresented: $isCreatingPlan) {
         MealPlanBuilderView()
       }
+      .sheet(isPresented: $isCreatingMultiDishMeal) {
+        MultiDishMealEditor(recipes: recipes)
+      }
       .navigationDestination(for: UUID.self) { planID in
         if let plan = plans.first(where: { $0.id == planID }) {
-          MealPlanDetailView(plan: plan, recipes: recipes, showGroceriesOnAppear: openGroceries && planID == openPlanID)
+          MealPlanDetailView(plan: plan, recipes: recipes, showGroceriesOnAppear: openGroceries && planID == openPlanID,
+                             onStartCooking: onStartCooking)
         } else {
           ContentUnavailableView("Meal plan unavailable", systemImage: "calendar.badge.exclamationmark")
         }

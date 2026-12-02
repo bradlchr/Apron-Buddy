@@ -2,6 +2,7 @@
 import AppIntents
 import Foundation
 
+/// Moves a cooking session by one step from a Live Activity.
 struct MoveCookingStepIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Change cooking step"
   static let isDiscoverable = false
@@ -20,12 +21,20 @@ struct MoveCookingStepIntent: LiveActivityIntent {
 
   func perform() async throws -> some IntentResult {
     if let id = UUID(uuidString: sessionID) {
-      await CookingSessionStore.shared.move(by: forward ? 1 : -1, sessionID: id, from: stepIndex)
+      await move(sessionID: id)
     }
     return .result()
   }
+
+  @MainActor
+  private func move(sessionID: UUID) async {
+    let cooking = CookingSessionStore.shared
+    cooking.reloadSessionFromStorage()
+    await cooking.move(by: forward ? 1 : -1, sessionID: sessionID, from: stepIndex)
+  }
 }
 
+/// Stops a system cooking timer from a Live Activity.
 struct StopCookingTimerIntent: LiveActivityIntent {
   static let title: LocalizedStringResource = "Stop cooking timer"
   static let isDiscoverable = false

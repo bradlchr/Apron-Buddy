@@ -1,6 +1,7 @@
 import Foundation
 import SwiftData
 
+/// Identifies equivalent recipes and consolidates their user data.
 @MainActor
 enum RecipeDeduplicator {
   private struct IngredientIdentity: Hashable {
@@ -28,6 +29,7 @@ enum RecipeDeduplicator {
     var steps: [StepIdentity]
   }
 
+  /// Returns a sorted key for detecting changes relevant to deduplication.
   static func changeKey(for recipes: [Recipe]) -> String {
     recipes.map { recipe in
       let identity = identity(for: recipe)
@@ -51,6 +53,9 @@ enum RecipeDeduplicator {
     .joined(separator: "\n")
   }
 
+  /// Merges equivalent recipes, deletes duplicates, and updates unambiguous plan references.
+  ///
+  /// Saving is best effort. The result reports whether changes were made, not whether saving succeeded.
   @discardableResult
   static func removeExactDuplicates(in context: ModelContext) -> Bool {
     let recipes = (try? context.fetch(FetchDescriptor<Recipe>())) ?? []

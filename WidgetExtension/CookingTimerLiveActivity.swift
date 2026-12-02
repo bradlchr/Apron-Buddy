@@ -5,6 +5,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+/// The Live Activity widget for a cooking timer.
 struct CookingTimerLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: AlarmAttributes<CookingTimerMetadata>.self) { context in

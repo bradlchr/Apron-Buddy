@@ -3,17 +3,26 @@ import Foundation
 import FoundationModels
 #endif
 
+/// Places scaled ingredient measurements into cooking instructions.
 enum CookingStepMeasurements {
+  /// An ingredient amount allocated to an instruction.
   struct Portion: Sendable {
+    /// The zero-based index into the ingredient list.
     var ingredient: Int
+    /// The allocated amount in the ingredient's original unit.
     var amount: Double
   }
 
+  /// A phrase in a step and the ingredient portions associated with it.
   struct Placement: Sendable {
+    /// The zero-based index into the step list.
     var step: Int
+    /// The instruction phrase where the measurement is placed.
     var phrase: String
+    /// Ingredient portions assigned to the phrase.
     var portions: [Portion]
-    var isGroup = false
+    /// Whether rendering preserves the original phrase.
+    var keepsOriginalPhrase = false
   }
 
   private struct Match {
@@ -23,11 +32,14 @@ enum CookingStepMeasurements {
     var usesRemainder: Bool
   }
 
+  /// Renders measurements using local matching heuristics.
   static func baseline(ingredients: [RecipeIngredient], steps: [String], originalServings: Int, servings: Int, metric: Bool) -> [String] {
     render(fallback(ingredients: ingredients, steps: steps), ingredients: ingredients, steps: steps,
            originalServings: originalServings, servings: servings, metric: metric)
   }
 
+  /// Augments local matches with validated on-device model suggestions.
+  /// - Returns: Enhanced instructions, or nil if unavailable, too large, or unsuccessful.
   static func enhanced(ingredients: [RecipeIngredient], steps: [String], originalServings: Int, servings: Int, metric: Bool) async -> [String]? {
     #if canImport(FoundationModels)
     guard !ingredients.isEmpty, !steps.isEmpty, ingredients.count <= 80, steps.count <= 45,
@@ -38,7 +50,7 @@ enum CookingStepMeasurements {
     let directions = steps.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n")
     guard inventory.count + directions.count <= 12_000 else { return nil }
     let session = LanguageModelSession(instructions: """
-      Match recipe ingredient numbers to the exact phrases in each step that add them. Do not rewrite the directions. When a step says to add dry ingredients, include every dry ingredient for that section used at that point, such as flour, sugar, baking powder, baking soda, and salt. Respect sections such as cake and frosting. Never invent a division or change a quantity. Skip uses of previously prepared mixtures and omit portions when the amount cannot be determined from the recipe. Amounts must be expressed in the ingredient's original unit. An ingredient can be spent only once unless explicitly divided.
+      Match recipe ingredient numbers to the exact ingredient noun phrases where they are first used. Quote only the ingredient or ingredient group, without verbs, preparation instructions, or whole sentences. When a step says to add dry ingredients, include each dry ingredient for that section used at that point. Respect sections such as cake and frosting. Never invent a division or change a quantity. Skip uses of previously prepared mixtures and omit portions when the amount cannot be determined from the recipe. Amounts must be expressed in the ingredient's original unit. An ingredient can be spent only once unless explicitly divided.
       """)
     do {
       let output = try await session.respond(to: """
@@ -52,12 +64,14 @@ enum CookingStepMeasurements {
       var placements = defaults
       var assigned = Set(defaults.flatMap { $0.portions.map(\.ingredient) })
       for match in output.content.placements.sorted(by: { $0.step < $1.step }) {
+        guard match.step > 0 else { continue }
         let step = match.step - 1
-        guard steps.indices.contains(step), !match.phrase.isEmpty,
-              match.phrase.count < 100, spokenRange(of: match.phrase, in: steps[step]) != nil else { continue }
-        let group = match.portions.count > 1
+        guard steps.indices.contains(step), (1...8).contains(match.phrase.split(whereSeparator: \.isWhitespace).count),
+              match.phrase.rangeOfCharacter(from: CharacterSet(charactersIn: ".!?;\n")) == nil,
+              spokenRange(of: match.phrase, in: steps[step]) != nil else { continue }
         var portions: [Portion] = []
         for proposed in match.portions {
+          guard proposed.ingredient > 0 else { continue }
           let index = proposed.ingredient - 1
           guard ingredients.indices.contains(index), !assigned.contains(index) else { continue }
           let item = ingredients[index]
@@ -67,7 +81,8 @@ enum CookingStepMeasurements {
           assigned.insert(index)
         }
         if !portions.isEmpty {
-          placements.append(.init(step: step, phrase: match.phrase, portions: portions, isGroup: group))
+          // Generated matches can add measurements, but they must never remove directions.
+          placements.append(.init(step: step, phrase: match.phrase, portions: portions, keepsOriginalPhrase: true))
         }
       }
       return render(placements, ingredients: ingredients, steps: steps,
@@ -128,7 +143,7 @@ enum CookingStepMeasurements {
           used[index] = item.amount
           return Portion(ingredient: index, amount: item.amount)
         }
-        if !dry.isEmpty { result.append(.init(step: stepIndex, phrase: String(text[range]), portions: dry, isGroup: true)) }
+        if !dry.isEmpty { result.append(.init(step: stepIndex, phrase: String(text[range]), portions: dry, keepsOriginalPhrase: true)) }
       }
     }
     return result
@@ -137,7 +152,7 @@ enum CookingStepMeasurements {
   private static func directMatch(index: Int, ingredient: RecipeIngredient, in text: String) -> Match? {
     let name = ingredient.name.components(separatedBy: ",")[0]
     let aliases = ["baking powder", "baking soda", "cream cheese", "vanilla extract", "flour", "sugar", "butter",
-                   "salt", "milk", "egg", "oil", "cocoa", "yeast", "water", "cream", "oats"]
+                   "salt", "milk", "egg", "oil", "cocoa", "yeast", "water", "cream", "oats", "chicken"]
     let key = IngredientNormalization.key(name)
     let names = [name] + aliases.filter { key.hasSuffix($0) || key.hasSuffix(" " + $0 + "s") }
     for name in names where !name.isEmpty {
@@ -211,7 +226,7 @@ enum CookingStepMeasurements {
           item.amount = portion.amount
           return IngredientFormatter.format(item, from: originalServings, to: servings, metric: metric)
         }.joined(separator: ", ")
-        let replacement = placement.isGroup ? "\(text[range]) (\(values))" : values
+        let replacement = placement.keepsOriginalPhrase ? "\(text[range]) (\(values))" : values
         replacements.append((range, replacement))
       }
       var output = text
@@ -233,7 +248,7 @@ private struct StepMeasurementResponse {
 private struct StepMeasurementPlacement {
   @Guide(description: "One-based step number from the source directions")
   var step: Int
-  @Guide(description: "Verbatim short phrase from this step where the ingredients are being added")
+  @Guide(description: "Verbatim ingredient noun phrase, such as 'the chicken'. Exclude directions and verbs.")
   var phrase: String
   var portions: [StepMeasurementPortion]
 }

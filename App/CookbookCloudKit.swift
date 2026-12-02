@@ -43,6 +43,7 @@ extension SharedRecipeSnapshot: Transferable {
   }
 }
 
+/// A transferable cookbook and its recipe snapshots for CloudKit sharing.
 struct CookbookShareSnapshot: Codable, Hashable, Identifiable, Sendable, Transferable {
   var id: UUID
   var name: String
@@ -78,6 +79,7 @@ struct CookbookShareSnapshot: Codable, Hashable, Identifiable, Sendable, Transfe
   }
 }
 
+/// Missing share or content errors encountered during CloudKit sharing.
 enum CloudKitCookbookError: LocalizedError {
   case missingSharedCookbook
   case missingSharedRecipe(String)
@@ -92,6 +94,7 @@ enum CloudKitCookbookError: LocalizedError {
   }
 }
 
+/// Coordinates CloudKit shares and records for individual recipes and cookbooks.
 final class CloudKitCookbookStore: @unchecked Sendable {
   static let containerIdentifier = "iCloud.app.bitrig.christopherbradley.newproject"
   static let container = CKContainer(identifier: containerIdentifier)
@@ -102,6 +105,7 @@ final class CloudKitCookbookStore: @unchecked Sendable {
   private var privateDatabase: CKDatabase { Self.container.privateCloudDatabase }
   private var sharedDatabase: CKDatabase { Self.container.sharedCloudDatabase }
 
+  /// Returns a user-facing description of the current iCloud account status.
   func accountStatusMessage() async -> String {
     await withCheckedContinuation { continuation in
       Self.container.accountStatus { status, error in
@@ -133,6 +137,7 @@ final class CloudKitCookbookStore: @unchecked Sendable {
     return "iCloud sync needs attention"
   }
 
+  /// Saves a cookbook snapshot in the private database and returns its share.
   func prepareShare(for snapshot: CookbookShareSnapshot) async throws -> CKShare {
     guard let share = try await save(snapshot, in: privateDatabase, makeShare: true, createZone: true) else {
       throw CloudKitCookbookError.missingShare
@@ -140,6 +145,7 @@ final class CloudKitCookbookStore: @unchecked Sendable {
     return share
   }
 
+  /// Saves a recipe snapshot in the private database and returns its share.
   func prepareRecipeShare(for snapshot: SharedRecipeSnapshot) async throws -> CKShare {
     guard let share = try await saveRecipe(
       snapshot,
@@ -195,7 +201,8 @@ final class CloudKitCookbookStore: @unchecked Sendable {
     guard let rootID = metadata.hierarchicalRootRecordID else {
       throw CloudKitCookbookError.missingSharedRecipe("shared recipe")
     }
-    let root = try await sharedDatabase.record(for: rootID)
+    let database = metadata.participantRole == .owner ? privateDatabase : sharedDatabase
+    let root = try await database.record(for: rootID)
     return (try snapshot(from: root), share)
   }
 
@@ -223,8 +230,9 @@ final class CloudKitCookbookStore: @unchecked Sendable {
     guard let rootID = metadata.hierarchicalRootRecordID else {
       throw CloudKitCookbookError.missingSharedCookbook
     }
-    let root = try await sharedDatabase.record(for: rootID)
-    return (try await snapshot(from: root, in: sharedDatabase), share)
+    let database = metadata.participantRole == .owner ? privateDatabase : sharedDatabase
+    let root = try await database.record(for: rootID)
+    return (try await snapshot(from: root, in: database), share)
   }
 
   func refreshSharedCookbook(zoneName: String, ownerName: String, cookbookID: UUID) async throws -> CookbookShareSnapshot {
@@ -235,7 +243,8 @@ final class CloudKitCookbookStore: @unchecked Sendable {
   }
 
   private func accept(_ metadata: CKShare.Metadata) async throws -> CKShare {
-    try await withCheckedThrowingContinuation { continuation in
+    if metadata.participantStatus == .accepted || metadata.participantRole == .owner { return metadata.share }
+    return try await withCheckedThrowingContinuation { continuation in
       Self.container.accept(metadata) { share, error in
         if let share {
           continuation.resume(returning: share)
@@ -303,7 +312,7 @@ final class CloudKitCookbookStore: @unchecked Sendable {
       record["ingredientsJSON"] = recipe.ingredientsJSON as CKRecordValue
       record["stepsJSON"] = recipe.stepsJSON as CKRecordValue
       record["goodForJSON"] = recipe.goodForJSON as CKRecordValue
-      record["rating"] = NSNumber(value: recipe.rating)
+      record["rating"] = NSNumber(value: 0)
       record["isFavorite"] = NSNumber(value: recipe.isFavorite)
       record["createdAt"] = recipe.createdAt as CKRecordValue
 
@@ -390,7 +399,7 @@ final class CloudKitCookbookStore: @unchecked Sendable {
     root["ingredientsJSON"] = snapshot.ingredientsJSON as CKRecordValue
     root["stepsJSON"] = snapshot.stepsJSON as CKRecordValue
     root["goodForJSON"] = snapshot.goodForJSON as CKRecordValue
-    root["rating"] = NSNumber(value: snapshot.rating)
+    root["rating"] = NSNumber(value: 0)
     root["isFavorite"] = NSNumber(value: snapshot.isFavorite)
     root["createdAt"] = snapshot.createdAt as CKRecordValue
 
@@ -551,6 +560,7 @@ final class CloudKitCookbookStore: @unchecked Sendable {
 }
 
 @MainActor
+/// Imports an accepted individual recipe share into a model context.
 enum SharedRecipeImporter {
   static func accept(_ metadata: CKShare.Metadata, in context: ModelContext) async throws {
     let (snapshot, share) = try await CloudKitCookbookStore.shared.fetchSharedRecipe(metadata: metadata)
@@ -592,7 +602,6 @@ enum SharedRecipeImporter {
     recipe.ingredientsJSON = snapshot.ingredientsJSON
     recipe.stepsJSON = snapshot.stepsJSON
     recipe.goodForJSON = snapshot.goodForJSON
-    recipe.rating = snapshot.rating
     recipe.isFavorite = snapshot.isFavorite
     recipe.createdAt = snapshot.createdAt
     recipe.photoData = snapshot.photoData
@@ -600,13 +609,14 @@ enum SharedRecipeImporter {
 }
 
 @MainActor
+/// Imports and refreshes cookbook shares in a model context.
 enum SharedCookbookImporter {
   static func accept(_ metadata: CKShare.Metadata, in context: ModelContext) async throws {
     let (snapshot, share) = try await CloudKitCookbookStore.shared.fetchSharedCookbook(metadata: metadata)
     guard let rootID = metadata.hierarchicalRootRecordID else {
       throw CloudKitCookbookError.missingSharedCookbook
     }
-    apply(snapshot, in: context, sharedCopy: true, canEdit: share.currentUserParticipant?.permission == .readWrite, zoneName: rootID.zoneID.zoneName, ownerName: rootID.zoneID.ownerName)
+    try apply(snapshot, in: context, sharedCopy: true, canEdit: share.currentUserParticipant?.permission == .readWrite, zoneName: rootID.zoneID.zoneName, ownerName: rootID.zoneID.ownerName)
   }
 
   static func refresh(_ cookbook: Cookbook, recipes: [Recipe], in context: ModelContext) async throws {
@@ -623,7 +633,7 @@ enum SharedCookbookImporter {
         ownerName: cookbook.cloudOwnerName,
         cookbookID: cookbook.id
       )
-      apply(snapshot, in: context, sharedCopy: true, canEdit: false, zoneName: cookbook.cloudZoneName, ownerName: cookbook.cloudOwnerName)
+      try apply(snapshot, in: context, sharedCopy: true, canEdit: false, zoneName: cookbook.cloudZoneName, ownerName: cookbook.cloudOwnerName)
       return
     }
     try await CloudKitCookbookStore.shared.synchronize(
@@ -641,7 +651,7 @@ enum SharedCookbookImporter {
     canEdit: Bool,
     zoneName: String,
     ownerName: String
-  ) {
+  ) throws {
     let localCookbooks = (try? context.fetch(FetchDescriptor<Cookbook>())) ?? []
     let cookbook = localCookbooks.first { $0.id == snapshot.id }
     let target = cookbook ?? Cookbook(name: snapshot.name, detail: snapshot.detail)
@@ -689,16 +699,16 @@ enum SharedCookbookImporter {
         recipe.ingredientsJSON = shared.ingredientsJSON
         recipe.stepsJSON = shared.stepsJSON
         recipe.goodForJSON = shared.goodForJSON
-        recipe.rating = shared.rating
         recipe.isFavorite = shared.isFavorite
         recipe.createdAt = shared.createdAt
         recipe.photoData = shared.photoData
         recipe.add(to: snapshot.id)
     }
-    try? context.save()
+    try context.save()
   }
 }
 
 extension Notification.Name {
   static let miseCloudKitShareAccepted = Notification.Name("MiseCloudKitShareAccepted")
+  static let miseSharedLibraryChanged = Notification.Name("MiseSharedLibraryChanged")
 }

@@ -1,5 +1,7 @@
-No Apron Buddy account is required. The recipe library, sample recipes, cooking mode, meal planning, and PDF export work without iCloud. iCloud is required for syncing across devices and for the optional Household library. Apple Intelligence is optional.
+No Apron Buddy account is required. Sample recipes, meal planning, cooking, recipe import and editing, and PDF export work without iCloud or Apple Intelligence. The welcome flow can be skipped.
 
-To review cooking, open My recipes, choose Maple oat pancakes, and select Start cooking. Go to Rest the batter to see the measured ingredients and a five-minute step timer. Open the Print or Export menu in the recipe details to export a styled PDF. Use Cook with what I have in My recipes to filter the recipe library by ingredients.
+To try the new cooking timeline, open Meal plans, click the plus button, and choose Plan a multi-dish meal. Name it, set a serving time, and select two sample recipes such as Lemon herb roast chicken and Sunday tomato rigatoni. Save, then open the plan and click Start cooking. Plan overview shows every step, its scheduled time, and its equipment. Today shows the meal on any date with steps scheduled.
 
-In Settings, Appearance offers color themes. Household lets an iCloud user create a shared library and invite a second iCloud user. Members can edit recipes, cookbooks, meal plans, and grocery lists. The Chef’s Tip Jar offers three optional consumable purchases that unlock no features.
+To review import, click Import a recipe and paste a public recipe URL. In the draft, turn on Edit ingredients and steps to adjust the imported content before saving. To try printing or PDF export, open an existing recipe and use the Print or Export menu.
+
+In Settings, Household lets an iCloud user create a shared library and invite a second iCloud user. Members can edit recipes, cookbooks, meal plans, and grocery lists. Recipe ratings remain local. The Chef’s Tip Jar offers three optional consumable purchases that unlock no features.

@@ -3,6 +3,7 @@ import CryptoKit
 import Foundation
 import SwiftData
 
+/// Synchronizes a local household library with its CloudKit record zone.
 @MainActor
 final class HouseholdLibrarySync {
   private struct Checkpoint: Codable {
@@ -25,6 +26,7 @@ final class HouseholdLibrarySync {
     return membership.isOwner ? container.privateCloudDatabase : container.sharedCloudDatabase
   }
 
+  /// Opens the checkpoint for the membership, creating its directory if needed.
   init(membership: HouseholdMembership) throws {
     self.membership = membership
     let base = try FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
@@ -38,6 +40,9 @@ final class HouseholdLibrarySync {
     }
   }
 
+  /// Saves pending local changes, pushes them, then pulls remote changes.
+  ///
+  /// If pushing fails, a best-effort pull runs before the push error is rethrown.
   func synchronize(in context: ModelContext) async throws {
     if context.hasChanges { try context.save() }
     do {
@@ -50,7 +55,18 @@ final class HouseholdLibrarySync {
   }
 
   private func push(in context: ModelContext) async throws {
-    let local = try rows(in: context)
+    let existing = try HouseholdLocalLibrary(context: context).snapshot()
+    let local = try rows(for: existing)
+    // Recognize unchanged rows saved by older versions without uploading their ratings.
+    var updatedCheckpoint = false
+    for entry in existing {
+      guard case .recipe(let recipe) = entry, recipe.content.rating != 0,
+            let normalized = local[entry.key],
+            let previous = checkpoint.fingerprints[entry.key], previous != normalized.fingerprint,
+            try makeRow(entry, includesPrivateRating: true).fingerprint == previous else { continue }
+      checkpoint.fingerprints[entry.key] = normalized.fingerprint
+      updatedCheckpoint = true
+    }
     let changed = local.values.filter { checkpoint.fingerprints[$0.entry.key] != $0.fingerprint }
       .sorted { $0.entry.order < $1.entry.order }
     let deleted = Set(checkpoint.fingerprints.keys).subtracting(local.keys)
@@ -66,7 +82,7 @@ final class HouseholdLibrarySync {
       checkpoint.fingerprints[row.entry.key] = row.fingerprint
     }
     for key in didDelete.union(alreadyGone) { checkpoint.fingerprints[key] = nil }
-    if !changed.isEmpty || !deleted.isEmpty { try persist() }
+    if updatedCheckpoint || !changed.isEmpty || !deleted.isEmpty { try persist() }
   }
 
   private func save(_ rows: [Row]) async throws -> Set<String> {
@@ -196,11 +212,19 @@ final class HouseholdLibrarySync {
   }
 
   private func rows(in context: ModelContext) throws -> [String: Row] {
-    let library = try HouseholdLocalLibrary(context: context)
-    return try Dictionary(library.snapshot().map { ($0.key, try makeRow($0)) }, uniquingKeysWith: { first, _ in first })
+    try rows(for: HouseholdLocalLibrary(context: context).snapshot())
   }
 
-  private func makeRow(_ entry: HouseholdLibraryEntry) throws -> Row {
+  private func rows(for entries: [HouseholdLibraryEntry]) throws -> [String: Row] {
+    try Dictionary(entries.map { ($0.key, try makeRow($0)) }, uniquingKeysWith: { first, _ in first })
+  }
+
+  private func makeRow(_ entry: HouseholdLibraryEntry, includesPrivateRating: Bool = false) throws -> Row {
+    var entry = entry
+    if !includesPrivateRating, case .recipe(var recipe) = entry {
+      recipe.content.rating = 0
+      entry = .recipe(recipe)
+    }
     let encoder = JSONEncoder()
     encoder.outputFormatting = [.sortedKeys]
     let body = try encoder.encode(entry.replacingPhoto(nil))

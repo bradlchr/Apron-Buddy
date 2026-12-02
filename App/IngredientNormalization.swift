@@ -1,6 +1,8 @@
 import Foundation
 
+/// Cleans ingredient text and groups compatible measurements for grocery lists.
 enum IngredientNormalization {
+  /// Tidies names, units, and section titles and removes certain repeated words.
   static func clean(_ ingredient: RecipeIngredient) -> RecipeIngredient {
     var ingredient = ingredient
     ingredient.name = tidy(ingredient.name)
@@ -27,6 +29,7 @@ enum IngredientNormalization {
     return ingredient
   }
 
+  /// Collapses whitespace and consecutive duplicate words, ignoring case.
   static func tidy(_ name: String) -> String {
     var words: [Substring] = []
     for word in name.split(whereSeparator: \.isWhitespace) {
@@ -35,6 +38,7 @@ enum IngredientNormalization {
     return words.joined(separator: " ")
   }
 
+  /// Creates a case- and diacritic-insensitive key with selected singular forms.
   static func key(_ name: String) -> String {
     tidy(name).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: Locale(identifier: "en_US"))
       .split(separator: " ")
@@ -56,11 +60,16 @@ enum IngredientNormalization {
       .joined(separator: " ")
   }
 
+  /// A measurement family and conversion factor to that family's base unit.
   struct Measurement {
+    /// The family whose base unit the factor converts to.
     var family: String
+    /// The multiplier from the input unit to the family base unit.
     var factor: Double
   }
 
+  /// Resolves a recognized unit to its family and base-unit factor.
+  /// Butter sticks are treated as volume only for ingredients whose name contains butter.
   static func measurement(for unit: String, ingredientName: String = "butter") -> Measurement? {
     let unit = unit.replacingOccurrences(of: ".", with: "")
     switch unit {
@@ -78,6 +87,7 @@ enum IngredientNormalization {
     }
   }
 
+  /// Converts a base-family amount to a convenient display unit.
   static func displayMeasurement(_ base: Double, family: String) -> (amount: Double, unit: String) {
     switch family {
     case "usVolume":
@@ -91,6 +101,7 @@ enum IngredientNormalization {
     }
   }
 
+  /// Cleans an ingredient name and removes selected trailing preparation notes.
   static func groceryName(for ingredient: RecipeIngredient) -> String {
     let clean = clean(ingredient)
     let name = clean.name.replacingOccurrences(of: #"\s*,\s*(chopped|diced|minced|sliced|melted|softened|divided)\s*$"#, with: "", options: [.regularExpression, .caseInsensitive])

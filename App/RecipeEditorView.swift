@@ -1,6 +1,7 @@
 import SwiftUI
 import PhotosUI
 
+/// Creates or edits recipe details, ingredients, and steps.
 struct RecipeEditorView: View {
   @KitchenPalette private var palette
   @Environment(\.dismiss) private var dismiss

@@ -3,6 +3,7 @@ import CloudKit
 import Contacts
 import Foundation
 
+/// Stores whether Siri integration is enabled.
 enum SiriIntegrationPreference {
   static let key = "apronBuddy.siriIntegrationEnabled"
 
@@ -11,6 +12,7 @@ enum SiriIntegrationPreference {
   }
 }
 
+/// A recipe represented in App Intents.
 struct RecipeIntentEntity: AppEntity, Identifiable, Sendable {
   var id: String
   @Property(title: "Name")
@@ -26,6 +28,7 @@ struct RecipeIntentEntity: AppEntity, Identifiable, Sendable {
   var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 
+/// Resolves and searches recipe entities for App Intents.
 struct RecipeIntentEntityQuery: EntityStringQuery {
   func entities(for identifiers: [String]) async throws -> [RecipeIntentEntity] {
     guard SiriIntegrationPreference.isEnabled else { return [] }
@@ -57,6 +60,7 @@ struct RecipeIntentEntityQuery: EntityStringQuery {
   }
 }
 
+/// A contact available as a recipe-sharing recipient.
 struct ContactRecipientEntity: AppEntity, Identifiable, Sendable {
   var id: String
   @Property(title: "Name")
@@ -78,6 +82,7 @@ struct ContactRecipientEntity: AppEntity, Identifiable, Sendable {
   var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(displayName)") }
 }
 
+/// Resolves and searches contact recipient entities.
 struct ContactRecipientEntityQuery: EntityStringQuery {
   func entities(for identifiers: [String]) async throws -> [ContactRecipientEntity] {
     guard SiriIntegrationPreference.isEnabled else { return [] }
@@ -94,7 +99,7 @@ struct ContactRecipientEntityQuery: EntityStringQuery {
     guard SiriIntegrationPreference.isEnabled else { return [] }
     let query = IntentFuzzyMatcher.normalized(string)
     guard !query.isEmpty else { return try await suggestedEntities() }
-    return try await contacts()
+    return try await contacts(requestsAccess: true)
       .compactMap { contact -> (ContactRecipientEntity, Double)? in
         let score = IntentFuzzyMatcher.score(query, against: contact.displayName)
         guard score >= 0.42 else { return nil }
@@ -105,14 +110,21 @@ struct ContactRecipientEntityQuery: EntityStringQuery {
       .map(\.0)
   }
 
-  private func contacts() async throws -> [ContactRecipientEntity] {
+  private func contacts(requestsAccess: Bool = false) async throws -> [ContactRecipientEntity] {
     guard SiriIntegrationPreference.isEnabled else { return [] }
     let store = CNContactStore()
     let status = CNContactStore.authorizationStatus(for: .contacts)
-    if status == .notDetermined {
+    // Shortcuts indexes suggested recipients in the background. Only a named lookup can ask for access.
+    if status == .notDetermined && requestsAccess {
       _ = try await store.requestAccess(for: .contacts)
     }
-    guard CNContactStore.authorizationStatus(for: .contacts) == .authorized else { return [] }
+    switch CNContactStore.authorizationStatus(for: .contacts) {
+    case .authorized: break
+    #if os(iOS)
+    case .limited: break
+    #endif
+    default: return []
+    }
 
     let keys: [CNKeyDescriptor] = [
       CNContactIdentifierKey as CNKeyDescriptor,
@@ -141,6 +153,7 @@ struct ContactRecipientEntityQuery: EntityStringQuery {
   }
 }
 
+/// Opens a selected recipe through App Intents.
 struct OpenRecipeIntent: AppIntent {
   static var title: LocalizedStringResource = "Open a recipe"
   static var description = IntentDescription("Find and open one of your saved recipes by name.")
@@ -160,6 +173,7 @@ struct OpenRecipeIntent: AppIntent {
   }
 }
 
+/// Shares a selected recipe with a contact.
 struct ShareRecipeIntent: AppIntent {
   static var title: LocalizedStringResource = "Share a recipe"
   static var description = IntentDescription("Share a saved recipe with a contact using a private iCloud share.")
@@ -209,6 +223,7 @@ struct ShareRecipeIntent: AppIntent {
   }
 }
 
+/// Registers the app's suggested Siri shortcuts.
 struct ApronBuddyShortcuts: AppShortcutsProvider {
   static var appShortcuts: [AppShortcut] {
     AppShortcut(
@@ -229,9 +244,60 @@ struct ApronBuddyShortcuts: AppShortcutsProvider {
         shortTitle: "Share recipe",
         systemImageName: "square.and.arrow.up"
     )
+    #if os(iOS)
+    AppShortcut(
+      intent: ReadCookingStepIntent(),
+      phrases: ["What's the current step in \(.applicationName)", "Read the instructions in \(.applicationName)"],
+      shortTitle: "Read current step",
+      systemImageName: "text.bubble"
+    )
+    AppShortcut(
+      intent: AskAboutCookingIngredientIntent(),
+      phrases: ["Ask about an ingredient in \(.applicationName)"],
+      shortTitle: "Check an ingredient",
+      systemImageName: "fork.knife"
+    )
+    AppShortcut(
+      intent: NextCookingStepIntent(),
+      phrases: ["Go to the next step in \(.applicationName)"],
+      shortTitle: "Next cooking step",
+      systemImageName: "chevron.forward"
+    )
+    AppShortcut(
+      intent: PreviousCookingStepIntent(),
+      phrases: ["Go to the previous step in \(.applicationName)"],
+      shortTitle: "Previous cooking step",
+      systemImageName: "chevron.backward"
+    )
+    AppShortcut(
+      intent: StartCurrentCookingTimerIntent(),
+      phrases: ["Start this step's timer in \(.applicationName)"],
+      shortTitle: "Start step timer",
+      systemImageName: "timer"
+    )
+    AppShortcut(
+      intent: StopCurrentCookingTimerIntent(),
+      phrases: ["Stop this step's timer in \(.applicationName)"],
+      shortTitle: "Stop step timer",
+      systemImageName: "stop.fill"
+    )
+    AppShortcut(
+      intent: ReadCookingTimerIntent(),
+      phrases: ["How much cooking time is left in \(.applicationName)"],
+      shortTitle: "Check cooking timer",
+      systemImageName: "clock"
+    )
+    AppShortcut(
+      intent: TestSiriShortcutsIntent(),
+      phrases: ["Test shortcuts in \(.applicationName)"],
+      shortTitle: "Test Siri shortcuts",
+      systemImageName: "waveform"
+    )
+    #endif
   }
 }
 
+/// Errors presented by recipe-related App Intents.
 enum RecipeIntentError: Error, CustomLocalizedStringResourceConvertible {
   case siriIntegrationDisabled
   case recipeUnavailable
@@ -240,7 +306,7 @@ enum RecipeIntentError: Error, CustomLocalizedStringResourceConvertible {
   var localizedStringResource: LocalizedStringResource {
     switch self {
     case .siriIntegrationDisabled:
-      "Siri recipe access is turned off. Enable Siri & Shortcuts in Apron Buddy Settings to use this action."
+      "Enable Siri & Shortcuts in Apron Buddy Settings to use this action."
     case .recipeUnavailable:
       "That recipe isn't available in Apron Buddy yet."
     case .recipientUnavailable:

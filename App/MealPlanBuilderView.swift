@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 
+/// Builds and edits a draft meal plan.
 struct MealPlanBuilderView: View {
   @KitchenPalette private var palette
   private enum Stage {

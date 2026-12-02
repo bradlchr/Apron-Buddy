@@ -1,5 +1,6 @@
 import Foundation
 
+/// A codable household synchronization record for a model or grocery item.
 enum HouseholdLibraryEntry: Codable {
   case recipe(RecipeRecord)
   case cookbook(CookbookRecord)
@@ -38,6 +39,7 @@ enum HouseholdLibraryEntry: Codable {
     var item: GroceryListItem
   }
 
+  /// The stable record name derived from the entry's identifiers.
   var key: String {
     switch self {
     case .recipe(let value): "recipe.\(value.content.id)"
@@ -47,6 +49,7 @@ enum HouseholdLibraryEntry: Codable {
     }
   }
 
+  /// The CloudKit record type used for this entry.
   var recordType: String {
     switch self {
     case .recipe, .cookbook: "MiseHouseholdCatalogItem"
@@ -55,6 +58,7 @@ enum HouseholdLibraryEntry: Codable {
     }
   }
 
+  /// The application order, placing parent records before dependent records.
   var order: Int {
     switch self {
     case .cookbook: 0
@@ -64,11 +68,13 @@ enum HouseholdLibraryEntry: Codable {
     }
   }
 
+  /// Recipe photo data, or nil for other entry kinds.
   var photo: Data? {
     if case .recipe(let row) = self { return row.content.photoData }
     return nil
   }
 
+  /// Returns a copy with its recipe photo replaced; other entries are unchanged.
   func replacingPhoto(_ photo: Data?) -> Self {
     guard case .recipe(var row) = self else { return self }
     row.content.photoData = photo

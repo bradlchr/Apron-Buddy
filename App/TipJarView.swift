@@ -1,6 +1,7 @@
 import StoreKit
 import SwiftUI
 
+/// Presents the app's optional tip purchases.
 struct TipJarView: View {
   @KitchenPalette private var palette
   @State private var products: [Product] = []

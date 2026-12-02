@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 
+/// The dish categories supported by the recipe interface.
 enum DishCategory: String, CaseIterable {
   case pasta = "Pasta"
   case poultry = "Poultry"

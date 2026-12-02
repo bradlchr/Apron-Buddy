@@ -2,6 +2,7 @@ import CloudKit
 import SwiftData
 import SwiftUI
 
+/// Lists and manages cookbooks in the current library.
 struct CookbooksView: View {
   @KitchenPalette private var palette
   @Environment(\.modelContext) private var modelContext
@@ -156,6 +157,7 @@ private struct CookbookEditorView: View {
   }
 }
 
+/// Displays the recipes belonging to a cookbook.
 struct CookbookDetailView: View {
   @KitchenPalette private var palette
   @Environment(\.modelContext) private var modelContext

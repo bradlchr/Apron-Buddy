@@ -2,6 +2,7 @@
 import SwiftUI
 import VisionKit
 
+/// A SwiftUI wrapper for scanning recipe documents.
 struct RecipeDocumentScanner: UIViewControllerRepresentable {
   var onScan: ([Data]) -> Void
   var onCancel: () -> Void

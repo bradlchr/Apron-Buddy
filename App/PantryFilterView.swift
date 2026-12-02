@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// An interface for filtering recipes using pantry ingredients.
 struct PantryFilterView: View {
   @KitchenPalette private var palette
   @Environment(\.dismiss) private var dismiss

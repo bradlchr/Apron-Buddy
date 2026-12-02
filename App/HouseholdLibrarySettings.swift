@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Controls for household membership and library selection.
 struct HouseholdLibrarySettings: View {
   @KitchenPalette private var palette
   @Environment(\.dismiss) private var dismiss
@@ -55,7 +56,7 @@ struct HouseholdLibrarySettings: View {
         } header: {
           Text("Household sharing")
         } footer: {
-          Text("Members share one recipe library, cookbooks, meal plans, and grocery lists. Edits and deletions apply to every member. Your personal library stays separate.")
+          Text("Members share recipes, cookbooks, meal plans, and grocery lists. Your ratings are personal to this device.")
         }
         .listRowBackground(palette.surface)
       }

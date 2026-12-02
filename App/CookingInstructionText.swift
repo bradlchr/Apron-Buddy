@@ -1,14 +1,17 @@
 import SwiftUI
 
+/// Renders cooking instructions with recognized time mentions.
 struct CookingInstructionText: View {
   @KitchenPalette private var palette
   var instruction: String
+  var font: Font = .title3
+  var emphasizesText = false
   var startTimer: (Int) -> Void
 
   var body: some View {
     Text(linkedInstruction)
-      .font(.title3)
-      .foregroundStyle(.secondary)
+      .font(font)
+      .foregroundStyle(emphasizesText ? AnyShapeStyle(palette.ink) : AnyShapeStyle(.secondary))
       .environment(\.openURL, OpenURLAction { url in
         guard url.scheme == "apronbuddy-timer", let seconds = Int(url.lastPathComponent) else { return .discarded }
         startTimer(seconds)

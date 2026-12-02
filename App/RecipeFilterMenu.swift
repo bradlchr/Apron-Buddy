@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Controls for filtering the recipe library.
 struct RecipeFilterMenu: View {
   var categories: [String]
   @Binding var category: String

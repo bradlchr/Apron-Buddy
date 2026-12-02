@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Toolbar content displaying cloud synchronization status.
 struct CloudStatusToolbar: ToolbarContent {
   var status: String
   var action: () -> Void

@@ -3042,7 +3042,7 @@
         "violenceRealistic": "NONE",
         "violenceRealisticProlongedGraphicOrSadistic": "NONE"
       },
-      "id": "e09feb4c-d23e-482c-b363-d1b9d757fa55",
+      "id": "70a3b10b-4bcd-4118-a2ec-e85946e572b6",
       "type": "ageRatingDeclarations"
     },
     "app": {
@@ -3058,7 +3058,7 @@
         "primaryCategory": "FOOD_AND_DRINK",
         "secondaryCategory": "UTILITIES"
       },
-      "id": "e09feb4c-d23e-482c-b363-d1b9d757fa55",
+      "id": "70a3b10b-4bcd-4118-a2ec-e85946e572b6",
       "type": "appInfos"
     },
     "appInfoLocalization:en-US": {
@@ -3067,74 +3067,74 @@
         "privacyPolicyUrl": "https://bradlchr.github.io/Apron-Buddy/#privacy",
         "subtitle": "Scan Recipes & Plan Meals"
       },
-      "id": "ae3b4c3a-6b95-471b-8cf3-c3551b5d0dce",
+      "id": "730d6732-370c-4585-9464-6c98df80277b",
       "type": "appInfoLocalizations"
     },
-    "appStoreReviewDetail:IOS:1.1": {
+    "appStoreReviewDetail:IOS:1.2": {
       "fields": {
         "contactEmail": "ctbbradley@gmail.com",
         "contactFirstName": "Chris",
         "contactLastName": "Bradley",
         "contactPhone": "+1 913 424 2205",
         "demoAccountRequired": false,
-        "notes": "No Apron Buddy account or sign-in is required for the included sample recipes, recipe editing, pantry filtering, planning, cooking, or PDF export. Household sharing is optional and uses the Apple Accounts of two participants.\n\nTo try cooking, go to Recipes, open Maple oat pancakes, and tap Start cooking. Advance to Rest the batter to see inline measurements, the timer, and the ingredient peek in the top toolbar. The system requests alarm permission when needed. Swipe down to minimize the cooking sheet, scroll the recipe library, and tap the bubble between the active tab and Search to resume. Lock the phone to see the cooking Live Activity and, when a timer is running, its separate Live Activity.\n\nUse the gear button to open Settings. Appearance contains the themes and alternate app icons. Household lets a signed-in iCloud user create a library, optionally copy their personal recipes and plans, and invite a second iCloud user. Both users can update the household catalog, meal plans, and grocery lists.\n\nChef’s Tip Jar is in Settings. The three consumable tip products are optional and unlock no features. The products are apronbuddy.tip.small, apronbuddy.tip.medium, and apronbuddy.tip.large.\n\nApple Intelligence is optional. Recipe import, ingredient matching, and meal planning have on-device fallbacks when it is unavailable."
+        "notes": "No Apron Buddy account is required. Sample recipes, meal planning, recipe import and editing, cooking, and PDF export are available without iCloud or Apple Intelligence. The welcome flow can be skipped. Optional iCloud Household sharing uses two participants’ Apple Accounts.\n\nTo try a multi-dish meal, open Plans, tap the plus button, and choose Plan a multi-dish meal. Name it, set a serving time, and select two sample recipes such as Lemon herb roast chicken and Sunday tomato rigatoni. Save, then open the plan and tap Start cooking. Plan overview shows every step, its scheduled time, and its equipment. Today shows the meal on any date with steps scheduled. On iPad, rotate to landscape to see progress and the step title at the top, instructions and timers in the middle, and Previous and Next at the bottom.\n\nTo try concurrent sessions, open Recipes and start Maple oat pancakes. Minimize Cooking Mode, then start another recipe. Each session has its own tinted bubble. Swipe between sessions in full-screen Cooking Mode. On iPad, tapping a minimized bubble opens a small in-app floating cooking window that can expand into full-screen Cooking Mode. To see the timer, go to Rest the batter and start the timer. iOS asks for alarm permission when required. Lock the device to see the cooking and timer Live Activities.\n\nSiri setup is available during onboarding and in Settings under Siri & Shortcuts. After enabling it, say “Siri, test shortcuts in Apron Buddy.” During cooking, try “What’s the current step in Apron Buddy?” On iPad, Settings is in the sidebar.\n\nTo review iCloud Household sharing, open Settings and choose Household. An iCloud user can create a household and invite a second iCloud user. Changes to the catalog, plans, and groceries are shared. Recipe ratings remain local. Settings also contains the optional Chef’s Tip Jar. Its three consumable products unlock no features."
       },
-      "id": "41689de8-50c9-476c-b45f-6c03fcbcd4b1",
+      "id": "7b724620-cbe6-4a54-8b82-985db28edb54",
       "type": "appStoreReviewDetails"
     },
-    "appStoreReviewDetail:MAC_OS:1.1": {
+    "appStoreReviewDetail:MAC_OS:1.2": {
       "fields": {
         "contactEmail": "ctbbradley@gmail.com",
         "contactFirstName": "Chris",
         "contactLastName": "Bradley",
         "contactPhone": "+1 913 424 2205",
         "demoAccountRequired": false,
-        "notes": "No Apron Buddy account is required. The recipe library, sample recipes, cooking mode, meal planning, and PDF export work without iCloud. iCloud is required for syncing across devices and for the optional Household library. Apple Intelligence is optional.\n\nTo review cooking, open My recipes, choose Maple oat pancakes, and select Start cooking. Go to Rest the batter to see the measured ingredients and a five-minute step timer. Open the Print or Export menu in the recipe details to export a styled PDF. Use Cook with what I have in My recipes to filter the recipe library by ingredients.\n\nIn Settings, Appearance offers color themes. Household lets an iCloud user create a shared library and invite a second iCloud user. Members can edit recipes, cookbooks, meal plans, and grocery lists. The Chef’s Tip Jar offers three optional consumable purchases that unlock no features."
+        "notes": "No Apron Buddy account is required. Sample recipes, meal planning, cooking, recipe import and editing, and PDF export work without iCloud or Apple Intelligence. The welcome flow can be skipped.\n\nTo try the new cooking timeline, open Meal plans, click the plus button, and choose Plan a multi-dish meal. Name it, set a serving time, and select two sample recipes such as Lemon herb roast chicken and Sunday tomato rigatoni. Save, then open the plan and click Start cooking. Plan overview shows every step, its scheduled time, and its equipment. Today shows the meal on any date with steps scheduled.\n\nTo review import, click Import a recipe and paste a public recipe URL. In the draft, turn on Edit ingredients and steps to adjust the imported content before saving. To try printing or PDF export, open an existing recipe and use the Print or Export menu.\n\nIn Settings, Household lets an iCloud user create a shared library and invite a second iCloud user. Members can edit recipes, cookbooks, meal plans, and grocery lists. Recipe ratings remain local. The Chef’s Tip Jar offers three optional consumable purchases that unlock no features."
       },
-      "id": "c518a6e6-498b-47c4-938f-148feeec4c7e",
+      "id": "f9ef208e-3666-448c-af4d-18ea6e3ab8ee",
       "type": "appStoreReviewDetails"
     },
-    "appStoreVersion:IOS:1.1": {
+    "appStoreVersion:IOS:1.2": {
       "fields": {
         "copyright": "2026 Christopher Bradley",
         "releaseType": "AFTER_APPROVAL",
-        "versionString": "1.1"
+        "versionString": "1.2"
       },
-      "id": "4e4198af-c32f-41be-9b82-c8cdc5a01434",
+      "id": "4f92208b-de5f-418d-b914-25e54f340e61",
       "type": "appStoreVersions"
     },
-    "appStoreVersion:MAC_OS:1.1": {
+    "appStoreVersion:MAC_OS:1.2": {
       "fields": {
         "copyright": "2026 Christopher Bradley",
         "releaseType": "AFTER_APPROVAL",
-        "versionString": "1.1"
+        "versionString": "1.2"
       },
-      "id": "590c7f1a-ff89-478e-b2be-dc337b24dd61",
+      "id": "901c67da-163c-4940-99b2-39c455465a0c",
       "type": "appStoreVersions"
     },
-    "appStoreVersionLocalization:IOS:1.1:en-US": {
+    "appStoreVersionLocalization:IOS:1.2:en-US": {
       "fields": {
         "description": "Keep family recipes, weeknight favorites, and new ideas in one kitchen. Apron Buddy helps you save recipes, decide what to cook, and follow each step on iPhone, iPad, Mac, and Apple Watch.\n\nSAVE RECIPES FROM ANYWHERE\nScan a cookbook page or import from the web, a PDF, a document, or an image. Review the ingredients and instructions before saving. Organize recipes into cookbooks, rate favorites, and add your own photos and notes.\n\nCOOK STEP BY STEP\nSee measurements in the instructions, scale quantities for the people you're feeding, and group ingredients into sections like cake and frosting. Tap a time in the instructions to start a timer, or peek at the ingredient list without losing your place. On iPhone, resume cooking from the tab bar and check your step and timers in separate Live Activities. Follow steps and timers on Apple Watch.\n\nMAKE A PLAN WITH WHAT YOU HAVE\nFilter your saved recipes by up to three ingredients in your pantry. Use your favorites and cooking history to find something you haven't made in a while. Build a meal plan, combine ingredients into a grocery list with readable fractions, and send the list to Reminders.\n\nSHARE A KITCHEN\nUse iCloud to keep your recipes and cookbooks in sync across devices. Invite someone to a shared Household library with recipes, cookbooks, meal plans, and grocery lists. Both members can add recipes, edit plans, and check off groceries.\n\nMAKE IT YOURS\nChoose a theme and alternate iPhone or iPad app icon. Print a recipe or export a styled PDF for a binder or to share. Apron Buddy includes an optional Chef's Tip Jar.",
         "keywords": "recipe keeper,meal planner,cookbook,grocery list,recipe scanner,pantry,recipe manager,cooking",
         "promotionalText": "Cook from what you have, see measurements right in the steps, and keep a household recipe library, meal plans, and grocery lists in sync.",
         "supportUrl": "https://bradlchr.github.io/Apron-Buddy/#support",
-        "whatsNew": "• Resume cooking from a theme-tinted Liquid Glass bubble that moves beside the current tab as you scroll.\n• See ingredient measurements in cooking steps, organize ingredients into sections, and launch timers by tapping times in the instructions.\n• Share recipes, cookbooks, meal plans, and grocery lists in a synced Household library.\n• Filter recipes by pantry ingredients and shop from a tidier grocery list with fractions and combined quantities.\n• Explore new recipe artwork, five themes and app icons, printable recipe PDFs, and an optional Chef’s Tip Jar."
+        "whatsNew": "• Cook several dishes at once. Swipe between active recipes and resume each one from its own color-tinted cooking bubble.\n• Plan a multi-dish meal around your serving time, ovens, and burners. See scheduled prep on Today, start the combined timeline, and open the full plan while you cook.\n• Use the full-screen iPad cooking view with large instructions, pinned step progress, and Previous and Next controls at the bottom. iPad also supports cooking Live Activities.\n• Set up Siri during onboarding, then ask it to read steps, look up ingredients, move between steps, or run a step timer.\n• Import more web recipes, including Apple News links that lead to a public publisher recipe. Review and edit ingredients and steps even on devices without Apple Intelligence.\n• Improved iCloud invitation handling. Recipe ratings stay private to your device in shared households."
       },
-      "id": "f3b467b5-299a-48d7-b7a4-a6cc183fde38",
+      "id": "dc07a176-c59a-4e1a-8a9e-6d88adfe9529",
       "type": "appStoreVersionLocalizations"
     },
-    "appStoreVersionLocalization:MAC_OS:1.1:en-US": {
+    "appStoreVersionLocalization:MAC_OS:1.2:en-US": {
       "fields": {
         "description": "Your Complete Kitchen Companion\nEvery recipe, synced across iPhone, iPad, Mac & Watch.\n\nKeep family favorites, web finds, and weeknight staples together in a searchable recipe library. Apron Buddy helps you bring recipes in, make them your own, plan what to cook, and follow each step in the kitchen.\n\nScan Any Cookbook Page\nTurn printed pages and magazines into digital recipes in seconds.\nCapture one page or several with your camera. Apron Buddy reads the recipe so you can review and edit the ingredients and instructions before saving.\n\nClip From the Web & PDFs\nSkip the clutter—save just the ingredients and steps.\nImport a recipe from a website, PDF, text document, or recipe image. Batch import a folder of files, then review each recipe as it is added.\n\nCook Hands-Free\nFollow steps and run timers right from your Apple Watch.\nUse step-by-step cooking mode on iPhone, iPad, or Mac. Start recipe timers from the instructions and continue cooking with the paired Apple Watch.\n\nPlan Meals in Minutes\nBuild your weekly menu and auto-generate your grocery list.\nMake a meal plan around your schedule, special occasions, and food preferences. Start with your own recipes, choose how many people are eating, and plan for leftovers. Generate a grocery list grouped by category, keep it in Apron Buddy, or add items to a Reminders list.\n\nMAKE YOUR RECIPE LIBRARY YOURS\nCreate cookbooks, search and filter recipes, and add recipes to a cookbook from the recipe card. Rate and favorite dishes, write personal notes, save photos of the finished meal, and print recipes when you want a paper copy. Share a recipe or cookbook with others through iCloud.\n\nADJUST AS YOU COOK\nScale ingredient amounts when servings change and convert between measurement units. Edit imported recipes so the saved version matches the way you cook.\n\nYOUR APPLE DEVICES, IN SYNC\nUse Apron Buddy on iPhone, iPad, Mac, and Apple Watch. With iCloud enabled, your recipes and cookbooks stay in sync across your devices, ready for planning or cooking.",
         "keywords": "recipe keeper,recipe manager,meal planning,cookbook,grocery list,recipe scanner,ingredients,cooking",
         "promotionalText": "Clip recipes from anywhere—snap a photo of a cookbook page, import a PDF, or save from the web. Plan your week on Mac or iPad, and cook hands-free on iPhone & Watch.",
         "supportUrl": "https://bradlchr.github.io/Apron-Buddy/#support",
-        "whatsNew": "• See ingredient measurements in cooking instructions, including amounts adjusted for servings. Tap a time in a step to start a timer.\n• Group ingredients into sections, filter your recipes by what’s in your pantry, and see fractions in your grocery list.\n• Share recipes, cookbooks, meal plans, and grocery lists through a synced iCloud Household library.\n• Choose a color theme, see new artwork for recipes without photos, and print or export styled recipe PDFs.\n• Support Apron Buddy with the optional Chef’s Tip Jar."
+        "whatsNew": "• Plan a multi-dish meal around your serving time, ovens, and burners. See scheduled prep on Today and cook from one timeline with a full plan overview.\n• Import more web recipes, including Apple News links that lead to a public publisher recipe. Review and edit ingredients and steps before saving. Apple Intelligence is optional.\n• Improved iCloud invitation handling. Recipe ratings stay private to your device in shared households."
       },
-      "id": "89ed3a37-b1f5-434d-a007-69c5e29c78b2",
+      "id": "9efab28d-c4ea-4696-b196-aed46f6ac260",
       "type": "appStoreVersionLocalizations"
     },
-    "appStoreVersionPlacementGroup:IOS:1.1:en-US:APP_SCREENSHOT:IPAD_13_PROFILE": {
+    "appStoreVersionPlacementGroup:IOS:1.2:en-US:APP_SCREENSHOT:IPAD_13_PROFILE": {
       "fields": {
         "appScreenshot": [
           {
@@ -3159,10 +3159,10 @@
           }
         ]
       },
-      "id": "f3b467b5-299a-48d7-b7a4-a6cc183fde38",
+      "id": "dc07a176-c59a-4e1a-8a9e-6d88adfe9529",
       "type": "appAssetLibraryPlacements"
     },
-    "appStoreVersionPlacementGroup:IOS:1.1:en-US:APP_SCREENSHOT:IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE": {
+    "appStoreVersionPlacementGroup:IOS:1.2:en-US:APP_SCREENSHOT:IPHONE_DYNAMIC_ISLAND_LARGE_PROFILE": {
       "fields": {
         "appScreenshot": [
           {
@@ -3187,10 +3187,10 @@
           }
         ]
       },
-      "id": "f3b467b5-299a-48d7-b7a4-a6cc183fde38",
+      "id": "dc07a176-c59a-4e1a-8a9e-6d88adfe9529",
       "type": "appAssetLibraryPlacements"
     },
-    "appStoreVersionPlacementGroup:IOS:1.1:en-US:APP_SCREENSHOT:WATCH_ULTRA_PROFILE": {
+    "appStoreVersionPlacementGroup:IOS:1.2:en-US:APP_SCREENSHOT:WATCH_ULTRA_PROFILE": {
       "fields": {
         "appScreenshot": [
           {
@@ -3210,10 +3210,10 @@
           }
         ]
       },
-      "id": "f3b467b5-299a-48d7-b7a4-a6cc183fde38",
+      "id": "dc07a176-c59a-4e1a-8a9e-6d88adfe9529",
       "type": "appAssetLibraryPlacements"
     },
-    "appStoreVersionPlacementGroup:MAC_OS:1.1:en-US:APP_SCREENSHOT:MAC_PROFILE": {
+    "appStoreVersionPlacementGroup:MAC_OS:1.2:en-US:APP_SCREENSHOT:MAC_PROFILE": {
       "fields": {
         "appScreenshot": [
           {
@@ -3243,7 +3243,7 @@
           }
         ]
       },
-      "id": "89ed3a37-b1f5-434d-a007-69c5e29c78b2",
+      "id": "9efab28d-c4ea-4696-b196-aed46f6ac260",
       "type": "appAssetLibraryPlacements"
     },
     "availability": {

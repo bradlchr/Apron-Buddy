@@ -3,23 +3,36 @@ import Foundation
 import FoundationModels
 #endif
 
+/// An editable meal slot that retains its original suggestion for leftovers recalculation.
 struct MealPlanDraftSlot: Identifiable {
+  /// The slot's stable identifier.
   var id: UUID = UUID()
+  /// The meal date.
   var date: Date
+  /// The meal category.
   var meal: PlannedMeal
+  /// The recipe currently assigned to the slot.
   var recipeID: UUID?
+  /// The recipe restored before recalculating leftovers.
   var suggestedRecipeID: UUID?
+  /// The number of portions planned for the slot.
   var servings: Int
+  /// A note displayed with the slot.
   var note: String = ""
+  /// Whether the slot is skipped.
   var isSkipped = false
+  /// Whether the slot consumes an earlier batch.
   var isLeftovers = false
 
+  /// The persistable form of this draft, excluding the suggestion bookkeeping.
   var savedSlot: MealPlanSlot {
     MealPlanSlot(id: id, date: date, meal: meal, recipeID: recipeID, servings: servings, note: note, isSkipped: isSkipped, isLeftovers: isLeftovers)
   }
 }
 
+/// Suggests recipes for draft slots and adjusts planned portions for leftovers.
 enum MealPlanSuggestionService {
+  /// Whether the system language model is currently available on a supported OS.
   static var isAIAvailable: Bool {
     #if canImport(FoundationModels)
     if #available(iOS 26.0, macOS 26.0, *) {
@@ -29,6 +42,10 @@ enum MealPlanSuggestionService {
     return false
   }
 
+  /// Suggests recipes, fills missing selections locally, and recalculates leftovers.
+  ///
+  /// Model selections are checked against the supplied slots and recipes. `usedAI`
+  /// indicates that model selections were returned, not that every slot used one.
   static func suggest(
     slots: [MealPlanDraftSlot],
     recipes: [Recipe],
@@ -100,6 +117,9 @@ enum MealPlanSuggestionService {
     return (proposed, usedAI)
   }
 
+  /// Recalculates portions and assigns later same-meal slots to available leftovers.
+  ///
+  /// Slots are processed in their supplied order; a batch is eligible only on a later day.
   static func updateForLeftovers(_ slots: inout [MealPlanDraftSlot], peopleEating: Int, plansLeftovers: Bool) {
     struct LeftoverBatch {
       var recipeID: UUID

@@ -2,14 +2,17 @@ import EventKit
 import SwiftData
 import SwiftUI
 
+/// Displays a saved meal plan and its groceries.
 struct MealPlanDetailView: View {
   @KitchenPalette private var palette
   @Environment(\.modelContext) private var modelContext
   @State private var isShowingGroceries = false
+  @State private var editingMeal: MealPlanSlot?
 
   var plan: MealPlan
   var recipes: [Recipe]
   var showGroceriesOnAppear = false
+  var onStartCooking: (PlannedCookingMeal) -> Void
 
   private var dayGroups: [(date: Date, slots: [MealPlanSlot])] {
     Dictionary(grouping: plan.slots, by: { Calendar.current.startOfDay(for: $0.date) })
@@ -41,7 +44,21 @@ struct MealPlanDetailView: View {
       ForEach(dayGroups, id: \.date) { group in
         Section(group.date.formatted(date: .complete, time: .omitted)) {
           ForEach(group.slots) { slot in
-            MealPlanSlotRow(slot: slot, recipe: recipes.first { $0.id == slot.recipeID }, peopleEating: plan.peopleEating)
+            let dishes = slot.recipeIDs.compactMap { id in recipes.first { $0.id == id } }
+            MealPlanSlotRow(slot: slot, recipes: dishes, peopleEating: plan.peopleEating)
+            if !slot.isSkipped && !slot.isLeftovers {
+              if let meal = PlannedCookingMeal(plan: plan, slot: slot, recipes: recipes) {
+                if !meal.timeline.entries.isEmpty {
+                  planButton("Start cooking", systemImage: "play.fill") { onStartCooking(meal) }
+                    .accessibilityLabel("Start cooking \(meal.title)")
+                }
+                DisclosureGroup("Cooking timeline") {
+                  MealCookingTimelineRows(timeline: meal.timeline, serveAt: meal.setup.serveAt)
+                }
+              }
+              Button(slot.kitchenSetup == nil ? "Plan cooking together" : "Edit dishes and kitchen") { editingMeal = slot }
+                .font(.subheadline)
+            }
           }
           if plan.dailyCalorieTarget > 0 {
             Text(calorieSummary(for: group.slots))
@@ -56,13 +73,11 @@ struct MealPlanDetailView: View {
           Text("Build a grouped list from the ingredients in your planned recipes.")
             .font(.subheadline)
             .foregroundStyle(.secondary)
-          Button("Generate grocery list", systemImage: "cart") {
+          planButton("Generate grocery list", systemImage: "cart") {
             plan.groceryItems = GroceryListBuilder.build(slots: plan.slots, recipes: recipes)
             try? modelContext.save()
             isShowingGroceries = true
           }
-          .buttonStyle(.borderedProminent)
-          .tint(palette.strongAccent)
           Button("Open grocery list", systemImage: "list.bullet") { isShowingGroceries = true }
         } else {
           Label("\(plan.groceryItems.count) items saved in Apron Buddy", systemImage: "checklist")
@@ -76,9 +91,21 @@ struct MealPlanDetailView: View {
     .sheet(isPresented: $isShowingGroceries) {
       GroceryListView(plan: plan)
     }
+    .sheet(item: $editingMeal) { slot in
+      MultiDishMealEditor(recipes: recipes, plan: plan, slot: slot)
+    }
     .onAppear {
       if showGroceriesOnAppear { isShowingGroceries = true }
     }
+  }
+
+  private func planButton(_ title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void) -> some View {
+    Button(action: action) {
+      Label(title, systemImage: systemImage)
+        .labelStyle(.titleAndIcon)
+    }
+    .buttonStyle(.borderedProminent)
+    .tint(palette.strongAccent)
   }
 
   private func calorieSummary(for slots: [MealPlanSlot]) -> String {
@@ -86,10 +113,13 @@ struct MealPlanDetailView: View {
     guard !planned.isEmpty else { return "No meals planned" }
     var total = 0
     for slot in planned {
-      guard let recipe = recipes.first(where: { $0.id == slot.recipeID }), recipe.caloriesPerServing > 0 else {
-        return "Calories unavailable for some recipes"
+      guard !slot.recipeIDs.isEmpty else { return "Calories unavailable for some recipes" }
+      for id in slot.recipeIDs {
+        guard let recipe = recipes.first(where: { $0.id == id }), recipe.caloriesPerServing > 0 else {
+          return "Calories unavailable for some recipes"
+        }
+        total += recipe.caloriesPerServing
       }
-      total += recipe.caloriesPerServing
     }
     return "\(total.formatted()) calories from planned recipes"
   }
@@ -98,7 +128,7 @@ struct MealPlanDetailView: View {
 private struct MealPlanSlotRow: View {
   @KitchenPalette private var palette
   var slot: MealPlanSlot
-  var recipe: Recipe?
+  var recipes: [Recipe]
   var peopleEating: Int
 
   var body: some View {
@@ -118,10 +148,14 @@ private struct MealPlanSlotRow: View {
             .font(.subheadline.weight(.medium))
             .foregroundStyle(palette.ink)
         } else {
-          Text(recipe?.name ?? "Recipe unavailable")
+          Text(recipes.isEmpty ? "Recipe unavailable" : recipes.map(\.name).formatted(.list(type: .and)))
             .font(.subheadline.weight(.medium))
             .foregroundStyle(palette.ink)
-          if let recipe {
+          if recipes.count > 1 {
+            Text("Serves \(slot.servings) · \(recipes.count) dishes")
+              .font(.caption)
+              .foregroundStyle(.secondary)
+          } else if let recipe = recipes.first {
             Text(slot.isLeftovers
               ? "Leftovers · serves \(slot.servings)"
               : slot.servings > peopleEating

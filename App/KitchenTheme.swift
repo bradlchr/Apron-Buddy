@@ -68,6 +68,7 @@ struct KitchenThemeColors {
   var paper: Color { theme.paper(for: scheme) }
   var accent: Color { theme.accent(for: scheme) }
   var strongAccent: Color { theme.accent(for: .light) }
+  var cookingGlassTint: Color { strongAccent.mix(with: .black, by: 0.22).opacity(0.74) }
   var ink: Color { Color.miseInk }
   var softAccent: Color { theme == .forest ? Color.miseSage : accent.opacity(scheme == .dark ? 0.21 : 0.15) }
   var warning: Color { Color.miseCoral }

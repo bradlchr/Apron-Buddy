@@ -1,6 +1,7 @@
 #if os(iOS)
 import SwiftUI
 
+/// A compact countdown for cooking activity presentations.
 struct CompactCookingCountdown: View {
   var interval: ClosedRange<Date>
 

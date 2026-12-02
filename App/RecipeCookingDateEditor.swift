@@ -1,6 +1,7 @@
 import SwiftData
 import SwiftUI
 
+/// Edits a recipe's recorded last-cooked date.
 struct RecipeCookingDateEditor: View {
   @KitchenPalette private var palette
   @Environment(\.dismiss) private var dismiss

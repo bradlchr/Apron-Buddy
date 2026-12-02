@@ -2,6 +2,7 @@
 import SwiftUI
 import UIKit
 
+/// A SwiftUI wrapper for camera photo capture.
 struct CameraPhotoCaptureView: UIViewControllerRepresentable {
   var onCapture: (Data) -> Void
   var onCancel: () -> Void

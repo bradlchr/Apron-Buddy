@@ -3,6 +3,7 @@ import SwiftUI
 import WidgetKit
 
 @main
+/// The widget extension's collection of widgets and Live Activities.
 struct ApronBuddyWidgets: WidgetBundle {
   var body: some Widget {
     CookbookWidget()
@@ -16,6 +17,7 @@ struct ApronBuddyWidgets: WidgetBundle {
   }
 }
 
+/// A cookbook selectable in widget configuration.
 struct WidgetCookbookEntity: AppEntity, Identifiable, Sendable {
   var id: String
   @Property(title: "Name")
@@ -31,6 +33,7 @@ struct WidgetCookbookEntity: AppEntity, Identifiable, Sendable {
   var displayRepresentation: DisplayRepresentation { DisplayRepresentation(title: "\(name)") }
 }
 
+/// Resolves cookbook entities for widget configuration.
 struct WidgetCookbookEntityQuery: EntityStringQuery {
   func entities(for identifiers: [String]) async throws -> [WidgetCookbookEntity] {
     let wanted = Set(identifiers)
@@ -51,6 +54,7 @@ struct WidgetCookbookEntityQuery: EntityStringQuery {
   }
 }
 
+/// The configuration parameters for the cookbook widget.
 struct CookbookWidgetConfiguration: WidgetConfigurationIntent {
   static var title: LocalizedStringResource = "Choose a cookbook"
   static var description = IntentDescription("Open one of your Apron Buddy cookbooks.")
@@ -83,6 +87,7 @@ private struct CookbookWidgetProvider: AppIntentTimelineProvider {
   }
 }
 
+/// A widget showing a selected cookbook.
 struct CookbookWidget: Widget {
   var body: some WidgetConfiguration {
     AppIntentConfiguration(kind: "ApronBuddyCookbookWidget", intent: CookbookWidgetConfiguration.self, provider: CookbookWidgetProvider()) { entry in
@@ -122,6 +127,7 @@ private struct KitchenWidgetProvider: TimelineProvider {
   }
 }
 
+/// A widget showing meals planned for today.
 struct TodayMealWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "ApronBuddyTodayMealWidget", provider: KitchenWidgetProvider(kind: .todayRecipe)) { entry in
@@ -133,6 +139,7 @@ struct TodayMealWidget: Widget {
   }
 }
 
+/// A widget summarizing the selected meal plan.
 struct MealPlanOverviewWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "ApronBuddyMealPlanWidget", provider: KitchenWidgetProvider(kind: .overview)) { entry in
@@ -144,6 +151,7 @@ struct MealPlanOverviewWidget: Widget {
   }
 }
 
+/// A widget displaying the grocery list.
 struct GroceryListWidget: Widget {
   var body: some WidgetConfiguration {
     StaticConfiguration(kind: "ApronBuddyGroceryWidget", provider: KitchenWidgetProvider(kind: .groceries)) { entry in

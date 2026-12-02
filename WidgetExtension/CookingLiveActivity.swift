@@ -4,6 +4,7 @@ import AppIntents
 import SwiftUI
 import WidgetKit
 
+/// The Live Activity widget for an active cooking session.
 struct CookingLiveActivity: Widget {
   var body: some WidgetConfiguration {
     ActivityConfiguration(for: CookingActivityAttributes.self) { context in

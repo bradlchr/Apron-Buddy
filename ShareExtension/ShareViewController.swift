@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
 
+/// Collects shared content and queues it for import in the app.
 final class ShareViewController: UIViewController {
   private var payload = SharePayload()
   private var host: UIHostingController<ShareImportForm>?

@@ -8,6 +8,7 @@ import UIKit
 import AppKit
 #endif
 
+/// Collects source content and presents an extracted recipe for review.
 struct ImportRecipeView: View {
   @KitchenPalette private var palette
   @Environment(\.dismiss) private var dismiss
@@ -38,6 +39,7 @@ struct ImportRecipeView: View {
   @State private var batchFolderAccessing = false
   @State private var dismissAfterBatchAlert = false
   @State private var importedDraft: ImportedRecipeDraft?
+  @State private var editsRecipeContent = false
   @State private var wasAIExtracted = true
   @State private var selectedPhoto: PhotosPickerItem?
   @State private var photoData: Data?
@@ -52,7 +54,7 @@ struct ImportRecipeView: View {
             Text("Bring a recipe in")
         .font(.system(.largeTitle, design: .serif, weight: .semibold))
               .foregroundStyle(palette.ink)
-            Text("Apron Buddy reads a link or document, then uses on-device AI to turn it into a recipe you can edit.")
+            Text("Read a link or document, then review the ingredients and steps before saving.")
               .font(.subheadline)
               .foregroundStyle(.secondary)
               .fixedSize(horizontal: false, vertical: true)
@@ -349,7 +351,7 @@ struct ImportRecipeView: View {
               }
             }
           Button {
-            Task { await extractRecipe(from: manualPasteText, url: "") }
+            Task { await extractRecipe(from: manualPasteText, url: sourceURL) }
           } label: {
             Label("Read pasted recipe", systemImage: "sparkles")
               .frame(maxWidth: .infinity)
@@ -451,7 +453,12 @@ struct ImportRecipeView: View {
       .padding(14)
       .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
 
-      if !initialDraft.ingredients.isEmpty {
+      Toggle("Edit ingredients and steps", isOn: $editsRecipeContent)
+        .tint(palette.accent)
+
+      if editsRecipeContent {
+        editableRecipeContent
+      } else if !initialDraft.ingredients.isEmpty {
         VStack(alignment: .leading, spacing: 9) {
           Text("INGREDIENTS")
             .font(.caption.weight(.bold))
@@ -478,7 +485,7 @@ struct ImportRecipeView: View {
         .background(palette.surface, in: RoundedRectangle(cornerRadius: 16))
       }
 
-      if !initialDraft.steps.isEmpty {
+      if !editsRecipeContent && !initialDraft.steps.isEmpty {
         VStack(alignment: .leading, spacing: 10) {
           Text("METHOD · \(initialDraft.steps.count) STEPS")
             .font(.caption.weight(.bold))
@@ -500,6 +507,49 @@ struct ImportRecipeView: View {
         }
       }
     }
+  }
+
+  private var editableRecipeContent: some View {
+    VStack(alignment: .leading, spacing: 16) {
+      Text("Ingredients").font(.headline)
+      ForEach(binding(for: \.ingredients)) { $ingredient in
+        VStack(alignment: .leading, spacing: 8) {
+          TextField("Ingredient name", text: $ingredient.name)
+          HStack {
+            TextField("Quantity", value: $ingredient.amount, format: KitchenQuantity.Style())
+            TextField("Unit", text: $ingredient.unit)
+          }
+          TextField("Preparation or note", text: $ingredient.note)
+          Button("Remove ingredient", role: .destructive) {
+            let id = ingredient.id
+            importedDraft?.ingredients.removeAll { $0.id == id }
+          }
+          .font(.caption)
+        }
+        .padding(12)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
+      }
+      Button("Add ingredient") {
+        importedDraft?.ingredients.append(.init(amount: 0, unit: "", name: ""))
+      }
+      Text("Steps").font(.headline)
+      ForEach(binding(for: \.steps)) { $step in
+        VStack(alignment: .leading, spacing: 8) {
+          TextField("Step title", text: $step.title)
+          TextField("Instructions", text: $step.detail, axis: .vertical)
+          StepTimerDurationPicker(duration: $step.timerMinutes)
+          Button("Remove step", role: .destructive) {
+            let id = step.id
+            importedDraft?.steps.removeAll { $0.id == id }
+          }
+          .font(.caption)
+        }
+        .padding(12)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 12))
+      }
+      Button("Add step") { importedDraft?.steps.append(.init(title: "", detail: "")) }
+    }
+    .textFieldStyle(.roundedBorder)
   }
 
   private var finishedDishPhotoSection: some View {
@@ -617,38 +667,55 @@ struct ImportRecipeView: View {
   private func readIncomingShare() async {
     guard let importItem else { return }
     isPastingText = false
-    if !importItem.text.isEmpty { sourceText = importItem.text }
-    if !importItem.sourceURL.isEmpty {
-      sourceURL = importItem.sourceURL
-      link = importItem.sourceURL
+    if !importItem.text.isEmpty {
+      sourceText = importItem.text
+      manualPasteText = importItem.text
+    }
+    let sharedLink = importItem.sourceURL.isEmpty
+      ? RecipeWebPage.importURL(fromShareText: importItem.text)?.absoluteString ?? ""
+      : importItem.sourceURL
+    if !sharedLink.isEmpty {
+      sourceURL = sharedLink
+      link = sharedLink
       sourceName = importItem.title
     }
     if !importItem.fileURL.isEmpty, let url = URL(string: importItem.fileURL) {
       await importFile(at: url)
     } else if !link.isEmpty {
-      await importLink()
+      await importLink(sharedText: importItem.text)
     } else if !sourceText.isEmpty {
       await extractRecipe(from: sourceText, url: sourceURL)
     }
   }
 
-  private func importLink() async {
+  private func importLink(sharedText: String = "") async {
     isPastingText = false
     batchProgress = ""
-    guard let url = URL(string: link.trimmingCharacters(in: .whitespacesAndNewlines)),
-          ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+    guard let url = RecipeWebPage.importURL(from: link) else {
       presentError("Enter a full web address beginning with https://.")
       return
     }
     isReading = true
+    sourceURL = url.absoluteString
+    sourceName = url.host() ?? "Website"
     defer { isReading = false }
     do {
-      let text = try await RecipeSourceReader.text(from: url)
-      sourceURL = url.absoluteString
-      sourceName = url.host ?? "Website"
-      sourceText = text
-      try await createDraft(from: text, sourceURL: url.absoluteString)
+      let result = try await RecipeSourceReader.webRecipe(from: url)
+      sourceName = result.publisher
+      importedDraft = result.draft
+      wasAIExtracted = result.draft.aiExtracted
+    } catch is CancellationError {
+    } catch let error as URLError where error.code == .cancelled {
     } catch {
+      // Some apps include recipe text alongside a link that only opens a preview.
+      let text = String(sharedText.prefix(18_000))
+      let draft = SimpleRecipeParser.extract(from: text, suggestedName: sourceName, allowIncomplete: false)
+      if !draft.ingredients.isEmpty, !draft.steps.isEmpty {
+        importedDraft = draft
+        wasAIExtracted = false
+        return
+      }
+      isPastingText = true
       presentError(error.localizedDescription)
     }
   }
@@ -667,6 +734,14 @@ struct ImportRecipeView: View {
       photoData = RecipeSourceReader.compressedImageData(from: url, maxPixelSize: 1400)
     }
     do {
+      if ["html", "htm"].contains(url.pathExtension.lowercased()),
+         let html = try? String(contentsOf: url, encoding: .utf8),
+         let structured = RecipeWebPage(html: html).structuredRecipe {
+        importedDraft = structured
+        sourceURL = ""
+        wasAIExtracted = false
+        return
+      }
       let text = try await RecipeSourceReader.text(from: url)
       sourceText = text
       try await createDraft(from: text, sourceURL: "")
@@ -830,11 +905,14 @@ struct ImportRecipeView: View {
     let cleaned = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !cleaned.isEmpty else { throw RecipeImportError.noTextFound }
     let source = String(cleaned.prefix(18_000))
+    let fallback = SimpleRecipeParser.extract(from: source, suggestedName: sourceName)
     do {
-      importedDraft = try await OnDeviceRecipeAI.extract(from: source)
-      wasAIExtracted = true
+      let extracted = try await OnDeviceRecipeAI.extract(from: source)
+      let preservesRecipe = (!extracted.ingredients.isEmpty || fallback.ingredients.isEmpty) && !extracted.steps.isEmpty
+      importedDraft = preservesRecipe ? extracted : fallback
+      wasAIExtracted = preservesRecipe
     } catch {
-      importedDraft = SimpleRecipeParser.extract(from: source, suggestedName: sourceName)
+      importedDraft = fallback
       wasAIExtracted = false
     }
     self.sourceURL = sourceURL
@@ -850,8 +928,8 @@ struct ImportRecipeView: View {
       caloriesPerServing: importedDraft.caloriesPerServing,
       prepMinutes: importedDraft.prepMinutes,
       cookMinutes: importedDraft.cookMinutes,
-      ingredients: importedDraft.ingredients,
-      steps: importedDraft.steps,
+      ingredients: importedDraft.ingredients.filter { !$0.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty },
+      steps: importedDraft.steps.filter { !$0.detail.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty },
       sourceURL: sourceURL,
       sourceName: sourceName,
       photoData: photoData,

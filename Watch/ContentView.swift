@@ -1,6 +1,7 @@
 import SwiftUI
 import WatchConnectivity
 
+/// The watch interface for a cooking session.
 struct ContentView: View {
   @StateObject private var session = WatchCookingSession()
   @State private var stepIndex = 0

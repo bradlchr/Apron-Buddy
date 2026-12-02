@@ -1,5 +1,6 @@
-• Resume cooking from a theme-tinted Liquid Glass bubble that moves beside the current tab as you scroll.
-• See ingredient measurements in cooking steps, organize ingredients into sections, and launch timers by tapping times in the instructions.
-• Share recipes, cookbooks, meal plans, and grocery lists in a synced Household library.
-• Filter recipes by pantry ingredients and shop from a tidier grocery list with fractions and combined quantities.
-• Explore new recipe artwork, five themes and app icons, printable recipe PDFs, and an optional Chef’s Tip Jar.
+• Cook several dishes at once. Swipe between active recipes and resume each one from its own color-tinted cooking bubble.
+• Plan a multi-dish meal around your serving time, ovens, and burners. See scheduled prep on Today, start the combined timeline, and open the full plan while you cook.
+• Use the full-screen iPad cooking view with large instructions, pinned step progress, and Previous and Next controls at the bottom. iPad also supports cooking Live Activities.
+• Set up Siri during onboarding, then ask it to read steps, look up ingredients, move between steps, or run a step timer.
+• Import more web recipes, including Apple News links that lead to a public publisher recipe. Review and edit ingredients and steps even on devices without Apple Intelligence.
+• Improved iCloud invitation handling. Recipe ratings stay private to your device in shared households.

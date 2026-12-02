@@ -9,6 +9,7 @@ import AppKit
 #endif
 
 @MainActor
+/// Produces printable recipe output and PDF data.
 enum RecipePrinting {
   private static let forest = CGColor(red: 0.17, green: 0.29, blue: 0.19, alpha: 1)
   private static let cream = CGColor(red: 0.99, green: 0.98, blue: 0.94, alpha: 1)

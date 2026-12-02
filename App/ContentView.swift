@@ -50,6 +50,7 @@ private enum AppDestination: String, CaseIterable, Identifiable {
   }
 }
 
+/// The main navigation and library interface.
 struct ContentView: View {
   @KitchenPalette private var palette
   @Environment(\.modelContext) private var modelContext
@@ -59,7 +60,7 @@ struct ContentView: View {
   @Query(sort: \Recipe.createdAt, order: .reverse) private var recipes: [Recipe]
   @Query(sort: \Cookbook.createdAt, order: .forward) private var cookbooks: [Cookbook]
   @Query(sort: \MealPlan.startDate, order: .reverse) private var mealPlans: [MealPlan]
-  @AppStorage("mise.hasSeededSampleRecipes") private var hasSeededSampleRecipes = false
+  @AppStorage(OnboardingPreference.sampleRecipesSeededKey) private var hasSeededSampleRecipes = false
   @State private var destination: AppDestination = .today
   @State private var sidebarSelection: AppDestination? = .today
   @State private var selectedRecipe: Recipe?
@@ -74,11 +75,14 @@ struct ContentView: View {
   @Namespace private var cookingTransition
   @State private var recipesPath: [AppDestination] = []
   @State private var cooking = CookingSessionStore.shared
+  @State private var isPad = false
   @State private var isCookingPresented = false
   @State private var cookingTransitionSource: UUID?
   @State private var opensCookingAfterDismissal = false
   @State private var recipeSearchText = ""
   @State private var isRecipeSearchPresented = false
+  #else
+  @State private var mealCookingSession: CookingSession?
   #endif
   @State private var searchText = ""
   @State private var cloudSyncStatus = "Checking iCloud…"
@@ -160,21 +164,23 @@ struct ContentView: View {
   }
 
   #if os(iOS)
-  private var hasCookingAccessory: Bool {
-    guard let session = cooking.session else { return false }
-    return session.libraryID == householdLibrary?.activeID
+  private var activeCookingSessions: [CookingSession] {
+    cooking.sessions.filter { $0.libraryID == householdLibrary?.activeID }
   }
+
+  private var hasCookingAccessory: Bool { !activeCookingSessions.isEmpty }
 
   @ViewBuilder
   private var phoneNavigation: some View {
-    let minimizeBehavior: TabBarMinimizeBehavior = hasCookingAccessory ? .onScrollDown : .never
+    let usesTabAccessory = !isPad && hasCookingAccessory
+    let minimizeBehavior: TabBarMinimizeBehavior = usesTabAccessory ? .onScrollDown : .never
     if #available(iOS 26.1, *) {
       phoneTabs
-        .tabViewBottomAccessory(isEnabled: hasCookingAccessory) { cookingAccessory }
+        .tabViewBottomAccessory(isEnabled: usesTabAccessory) { cookingAccessory }
         .tabBarMinimizeBehavior(minimizeBehavior)
     } else {
       phoneTabs
-        .tabViewBottomAccessory { cookingAccessory }
+        .tabViewBottomAccessory { if usesTabAccessory { cookingAccessory } }
         .tabBarMinimizeBehavior(minimizeBehavior)
     }
   }
@@ -202,6 +208,7 @@ struct ContentView: View {
           searchText: "",
           openPlanID: openPlanID,
           openGroceries: shouldOpenGroceries,
+          onStartCooking: { startCooking($0) },
           cloudSyncStatus: cloudSyncStatus,
           onCloudSyncAction: checkCloudStatus
         )
@@ -221,14 +228,15 @@ struct ContentView: View {
     }
   }
 
-  private var activeCookingIngredients: [String] {
-    guard let session = cooking.session, session.ingredientMeasurements == nil,
+  private func activeCookingIngredients(for session: CookingSession) -> [String] {
+    guard session.meal == nil, session.ingredientMeasurements == nil,
           let recipe = recipes.first(where: { $0.id == session.recipeID }) else { return [] }
     return IngredientFormatter.measurementLines(for: recipe, servings: session.servings, metric: session.usesMetricMeasurements ?? false)
   }
 
   private func prepareCookingMeasurements() async {
-    guard let session = cooking.session, session.resolvedStepMeasurements != true,
+    guard hasCookingAccessory, let session = cooking.session, session.meal == nil,
+          session.resolvedStepMeasurements != true || session.measurementVersion != CookingSession.measurementFormatVersion,
           let recipe = recipes.first(where: { $0.id == session.recipeID }) else { return }
     let ingredients = recipe.ingredients
     let instructions = session.steps.map(\.instructions)
@@ -246,25 +254,84 @@ struct ContentView: View {
 
   @ViewBuilder
   private var cookingAccessory: some View {
-    if let session = cooking.session, session.libraryID == householdLibrary?.activeID {
-      CookingAccessory(session: session) {
-        cookingTransitionSource = session.id
-        cooking.requestPresentation()
+    let sessions = activeCookingSessions
+    if sessions.count == 1, let session = sessions.first {
+      cookingBubble(session)
+    } else if !sessions.isEmpty {
+      ScrollView(.horizontal) {
+        GlassEffectContainer(spacing: 8) {
+          HStack(spacing: 8) {
+            ForEach(sessions) { session in
+              cookingBubble(session, usesCompactLabel: true)
+                .frame(width: 168, height: 46)
+            }
+          }
+          .padding(.horizontal, 4)
+        }
       }
-      .matchedTransitionSource(id: session.id, in: cookingTransition) { source in
-        source.clipShape(RoundedRectangle(cornerRadius: 26))
-      }
+      .scrollIndicators(.hidden)
+      .frame(height: 48)
+    }
+  }
+
+  private func cookingBubble(_ session: CookingSession, usesCompactLabel: Bool = false) -> some View {
+    CookingAccessory(session: session, usesCompactLabel: usesCompactLabel) {
+      cookingTransitionSource = session.id
+      cooking.requestPresentation(for: session.id)
+    }
+    .matchedTransitionSource(id: session.id, in: cookingTransition) { source in
+      source.clipShape(RoundedRectangle(cornerRadius: 26))
     }
   }
 
   @ViewBuilder
-  private var cookingSheet: some View {
-    let sheet = CookingSheet(cooking: cooking, fallbackIngredients: activeCookingIngredients) { recipeID in
-      let fetch = FetchDescriptor<Recipe>(predicate: #Predicate { $0.id == recipeID })
-      if let recipe = try modelContext.fetch(fetch).first {
-        try recipe.saveLastCooked(.now, in: modelContext)
+  private func cookingPages(usesKitchenLayout: Bool) -> some View {
+    let sessions = activeCookingSessions
+    if sessions.count == 1, let session = sessions.first {
+      cookingPage(session, usesKitchenLayout: usesKitchenLayout)
+    } else if let first = sessions.first {
+      let selection = Binding(
+        get: { cooking.selectedID ?? first.id },
+        set: { cooking.select($0) }
+      )
+      VStack(spacing: 0) {
+        ScrollView(.horizontal) {
+          HStack(spacing: 8) {
+            ForEach(sessions) { session in
+              Button(session.recipeName) { cooking.select(session.id) }
+                .buttonStyle(.bordered)
+                .tint(session.glassTint(primary: palette.strongAccent))
+                .foregroundStyle(cooking.selectedID == session.id ? palette.ink : Color.secondary)
+                .accessibilityAddTraits(cooking.selectedID == session.id ? .isSelected : [])
+                .fixedSize()
+            }
+          }
+          .padding(.horizontal, 20)
+          .padding(.vertical, 8)
+        }
+        .scrollIndicators(.hidden)
+        .padding(.top, usesKitchenLayout ? 0 : 10)
+        .background(palette.surface)
+        TabView(selection: selection) {
+          ForEach(sessions) { session in
+            cookingPage(session, usesKitchenLayout: usesKitchenLayout)
+              .tag(session.id)
+          }
+        }
+        .tabViewStyle(.page(indexDisplayMode: .never))
       }
     }
+  }
+
+  private func cookingPage(_ session: CookingSession, usesKitchenLayout: Bool) -> some View {
+    CookingSheet(cooking: cooking, sessionID: session.id, fallbackIngredients: activeCookingIngredients(for: session),
+                 usesKitchenLayout: usesKitchenLayout, recordCompletion: recordCookingCompletion)
+      .id(session.id)
+  }
+
+  @ViewBuilder
+  private var cookingSheet: some View {
+    let sheet = cookingPages(usesKitchenLayout: false)
     if let source = cookingTransitionSource, !reduceMotion {
       sheet.navigationTransition(.zoom(sourceID: source, in: cookingTransition))
     } else {
@@ -272,8 +339,15 @@ struct ContentView: View {
     }
   }
 
+  private func cookingPresentation(onPad: Bool) -> Binding<Bool> {
+    Binding(
+      get: { isPad == onPad && isCookingPresented },
+      set: { if isPad == onPad { isCookingPresented = $0 } }
+    )
+  }
+
   private func openCooking() {
-    guard cooking.session?.libraryID == householdLibrary?.activeID else { return }
+    guard hasCookingAccessory else { return }
     if selectedRecipe != nil || selectedCookbook != nil {
       opensCookingAfterDismissal = true
       selectedRecipe = nil
@@ -283,6 +357,35 @@ struct ContentView: View {
     }
   }
   #endif
+
+  private func startCooking(_ meal: PlannedCookingMeal, startingAt index: Int = 0) {
+    #if os(iOS)
+    if let existing = activeCookingSessions.first(where: { $0.meal?.slotID == meal.id }) {
+      cooking.requestPresentation(for: existing.id)
+      return
+    }
+    #endif
+    guard let session = meal.makeSession(libraryID: householdLibrary?.activeID, startingAt: index) else { return }
+    #if os(iOS)
+    cooking.start(session)
+    #else
+    mealCookingSession = session
+    #endif
+  }
+
+  private func recordCookingCompletion(_ recipeIDs: [UUID]) throws {
+    let ids = Set(recipeIDs)
+    let previousDates = recipes.filter { ids.contains($0.id) }.map { ($0, $0.lastCooked) }
+    guard !previousDates.isEmpty else { return }
+    let now = Date.now
+    for (recipe, _) in previousDates { recipe.lastCooked = now }
+    do {
+      try modelContext.save()
+    } catch {
+      for (recipe, previousDate) in previousDates { recipe.lastCooked = previousDate }
+      throw error
+    }
+  }
 
   private func presentCookingAfterDismissal() {
     #if os(iOS)
@@ -400,7 +503,7 @@ struct ContentView: View {
       } else {
         splitNavigation
           .safeAreaInset(edge: .bottom, spacing: 0) {
-            if hasCookingAccessory {
+            if !isPad && hasCookingAccessory {
               cookingAccessory
                 .frame(maxWidth: 520)
                 .padding(.horizontal, 16)
@@ -413,6 +516,21 @@ struct ContentView: View {
       #endif
     }
     .tint(palette.accent)
+    #if os(iOS)
+    .background(CookingWindowDeviceReader(isPad: $isPad))
+    .overlay {
+      if isPad, hasCookingAccessory {
+        FloatingCookingWindow(
+          cooking: cooking,
+          sessions: activeCookingSessions,
+          bottomClearance: isPhoneLayout ? 68 : 0,
+          openFullCooking: { cooking.requestPresentation() },
+          recordCompletion: recordCookingCompletion
+        )
+        .accessibilityHidden(isCookingPresented)
+      }
+    }
+    #endif
     .sheet(isPresented: $isImportPresented, onDismiss: {
       pendingImport = nil
       DispatchQueue.main.async { receiveSharedImports() }
@@ -436,16 +554,28 @@ struct ContentView: View {
       }
     }
     #if os(iOS)
-    .sheet(isPresented: $isCookingPresented, onDismiss: { cookingTransitionSource = nil }) {
+    .sheet(isPresented: cookingPresentation(onPad: false), onDismiss: { cookingTransitionSource = nil }) {
       cookingSheet
-        .task(id: cooking.session?.id) { await prepareCookingMeasurements() }
         .presentationDetents([.large])
         .presentationSizing(.page)
         .presentationDragIndicator(.visible)
         .presentationBackground(palette.paper)
     }
+    .fullScreenCover(isPresented: cookingPresentation(onPad: true)) {
+      cookingPages(usesKitchenLayout: true)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea(.keyboard, edges: .bottom)
+        .presentationBackground(palette.paper)
+    }
     .onChange(of: cooking.presentationRequest) { openCooking() }
+    .onAppear { cooking.focusLibrary(householdLibrary?.activeID) }
+    .task(id: hasCookingAccessory ? cooking.session?.id : nil) { await prepareCookingMeasurements() }
     .task { await cooking.observeTimers() }
+    #else
+    .sheet(item: $mealCookingSession) { session in
+      CookingModeView(meal: session) { try recordCookingCompletion(session.completedRecipeIDs) }
+        .frame(minWidth: 480, minHeight: 510)
+    }
     #endif
     .sheet(isPresented: $isCloudStatusPresented) {
       CloudSyncStatusView(status: cloudSyncStatus) {
@@ -473,28 +603,15 @@ struct ContentView: View {
     }
     .onChange(of: scenePhase) { _, phase in
       if phase == .active {
+        #if os(iOS)
+        cooking.reloadSessionFromStorage()
+        #endif
         receiveSharedImports()
         Task { await refreshCloudSync() }
       }
     }
-    .onReceive(NotificationCenter.default.publisher(for: .miseCloudKitShareAccepted)) { notification in
-      guard let metadata = notification.object as? CKShare.Metadata,
-            !HouseholdMembership.matches(metadata), householdLibrary?.isActive != true else { return }
-      Task {
-        do {
-          if metadata.hierarchicalRootRecordID?.recordName == CloudKitCookbookStore.recipeRootRecordName {
-            try await SharedRecipeImporter.accept(metadata, in: modelContext)
-            selectDestination(.sharedWithMe)
-          } else {
-            try await SharedCookbookImporter.accept(metadata, in: modelContext)
-            selectDestination(.sharedWithMe)
-          }
-          cloudSyncError = nil
-          await refreshCloudSync()
-        } catch {
-          cloudSyncError = error.localizedDescription
-        }
-      }
+    .onReceive(NotificationCenter.default.publisher(for: .miseSharedLibraryChanged)) { _ in
+      selectDestination(.sharedWithMe)
     }
     .onOpenURL(perform: handleOpenURL)
     .alert("iCloud sharing", isPresented: Binding(
@@ -530,6 +647,11 @@ struct ContentView: View {
             Label("Import a recipe", systemImage: "arrow.down.document")
           }
           .buttonStyle(.plain)
+
+          #if os(iOS)
+          Button("Settings", systemImage: "gearshape", action: checkCloudStatus)
+            .buttonStyle(.plain)
+          #endif
         }
       }
       .listStyle(.sidebar)
@@ -548,7 +670,8 @@ struct ContentView: View {
         case .cookbooks:
           CookbooksView(recipes: recipes)
         case .mealPlans:
-          MealPlansView(recipes: recipes, searchText: searchText, openPlanID: openPlanID, openGroceries: shouldOpenGroceries)
+          MealPlansView(recipes: recipes, searchText: searchText, openPlanID: openPlanID, openGroceries: shouldOpenGroceries,
+                        onStartCooking: { startCooking($0) })
         case .favorites:
           recipeLibrary
         case .sharedWithMe:
@@ -562,12 +685,10 @@ struct ContentView: View {
       .searchable(text: $searchText, prompt: destination == .mealPlans ? "Find a meal plan" : "Find a recipe")
     }
     .navigationSplitViewStyle(.balanced)
+    #if os(macOS)
     .toolbar {
       ToolbarItem(placement: .automatic) {
-        Button {
-          isCloudStatusPresented = true
-          Task { await refreshCloudSync() }
-        } label: {
+        Button(action: checkCloudStatus) {
           Label("Settings", systemImage: "gearshape")
             .labelStyle(.iconOnly)
         }
@@ -575,9 +696,11 @@ struct ContentView: View {
         .accessibilityValue(cloudSyncStatus)
       }
     }
+    #endif
   }
 
   private func handleOpenURL(_ url: URL) {
+    guard !CloudKitShareArrival.isInvitation(url) else { return }
     guard url.scheme == "apronbuddy" else {
       pendingImport = SharedImportPayload(sourceURL: url.absoluteString, title: url.host ?? "Shared link")
       isImportPresented = true
@@ -587,8 +710,8 @@ struct ContentView: View {
     switch url.host {
     #if os(iOS)
     case "cooking":
-      if identifier.flatMap(UUID.init(uuidString:)) == cooking.session?.id, cooking.session != nil {
-        cooking.requestPresentation()
+      if let id = identifier.flatMap(UUID.init(uuidString:)), activeCookingSessions.contains(where: { $0.id == id }) {
+        cooking.requestPresentation(for: id)
       }
     #endif
     case "recipe":
@@ -641,6 +764,8 @@ struct ContentView: View {
           }
           .buttonStyle(.plain)
         }
+
+        TodayMealPlans(plans: mealPlans, recipes: recipes, startCooking: startCooking)
 
         if let featured {
           Button {
@@ -1017,6 +1142,7 @@ private struct RecipeTile: View {
   }
 }
 
+/// Artwork displayed for a recipe.
 struct RecipeArtwork: View {
   var recipe: Recipe
   var height: CGFloat

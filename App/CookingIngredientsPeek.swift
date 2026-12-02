@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Displays ingredients while a cooking session is in progress.
 struct CookingIngredientsPeek: View {
   @KitchenPalette private var palette
   var ingredients: [String]

@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Displays content shared with the current user.
 struct SharedWithMeView: View {
   @KitchenPalette private var palette
   var recipes: [Recipe]
@@ -121,6 +122,7 @@ private struct SharedRecipeRow: View {
   }
 }
 
+/// Provides a compact recipe search interface.
 struct RecipeQuickSearchView: View {
   @KitchenPalette private var palette
   @Environment(\.dismiss) private var dismiss

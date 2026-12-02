@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Lets a cook choose a step timer duration.
 struct StepTimerDurationPicker: View {
   @Binding var duration: Int
 

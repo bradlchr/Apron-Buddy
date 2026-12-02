@@ -3,6 +3,7 @@ import SwiftUI
 import UIKit
 #endif
 
+/// Controls for the app's appearance preferences.
 struct AppearanceSettingsView: View {
   @KitchenPalette private var palette
   @AppStorage(KitchenTheme.preferenceKey) private var theme: KitchenTheme = .forest

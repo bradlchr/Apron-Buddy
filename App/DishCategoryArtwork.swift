@@ -1,5 +1,6 @@
 import SwiftUI
 
+/// Artwork representing a dish category.
 struct DishCategoryArtwork: View {
   var category: DishCategory
 

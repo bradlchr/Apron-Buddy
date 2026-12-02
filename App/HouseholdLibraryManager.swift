@@ -4,6 +4,7 @@ import Observation
 import SwiftData
 import SwiftUI
 
+/// Manages household membership, the selected library, and synchronization state.
 @MainActor @Observable
 final class HouseholdLibraryManager {
   private static let membershipKey = "apronBuddy.householdMembership"
@@ -21,6 +22,7 @@ final class HouseholdLibraryManager {
 
   var activeID: String? { isActive ? membership?.id : nil }
 
+  /// Restores a previously saved membership and library selection when available.
   func restore() {
     guard membership == nil,
           let saved = UserDefaults.standard.data(forKey: Self.membershipKey),
@@ -32,6 +34,8 @@ final class HouseholdLibraryManager {
     }
   }
 
+  /// Creates a shared household, optionally copying owned personal-library entries.
+  /// - Returns: Whether creation and local configuration succeeded.
   func create(copying personalContext: ModelContext?) async -> Bool {
     guard membership == nil, !isBusy else { return false }
     isBusy = true
@@ -49,7 +53,7 @@ final class HouseholdLibraryManager {
       try configure(membership, active: false)
       if let container, !entries.isEmpty {
         var library = try HouseholdLocalLibrary(context: container.mainContext)
-        library.apply(entries, deleting: [])
+        library.apply(entries, deleting: [], importingOwnRatings: true)
         try container.mainContext.save()
       }
       errorMessage = nil
@@ -62,6 +66,7 @@ final class HouseholdLibraryManager {
     }
   }
 
+  /// Accepts a matching household invitation and synchronizes its local library.
   func accept(_ metadata: CKShare.Metadata) async {
     guard HouseholdMembership.matches(metadata), !isBusy else { return }
     isBusy = true
@@ -69,7 +74,7 @@ final class HouseholdLibraryManager {
 
     do {
       let zone = metadata.share.recordID.zoneID
-      if metadata.participantStatus != .accepted {
+      if metadata.participantStatus != .accepted && metadata.participantRole != .owner {
         _ = try await CloudKitCookbookStore.container.accept(metadata)
       }
       let isOwner = metadata.participantRole == .owner
@@ -82,14 +87,17 @@ final class HouseholdLibraryManager {
     }
   }
 
+  /// Exposes an error's localized description to the interface.
   func recordError(_ error: Error) { errorMessage = error.localizedDescription }
 
+  /// Selects the household or personal library and persists that selection.
   func switchLibrary(active: Bool) {
     guard !active || container != nil else { return }
     isActive = active
     UserDefaults.standard.set(active, forKey: Self.activeKey)
   }
 
+  /// Runs one household sync unless another sync is already in progress.
   func synchronize() async {
     guard !isSyncing, let sync, let container else { return }
     isSyncing = true
